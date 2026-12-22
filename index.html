@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BaristaStandart — AI Destekli Espresso & Süt Kalibrasyon Sistemi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8f5f2; color: #2d241e; }
+    .coffee-grad { background: linear-gradient(135deg, #3e2723 0%, #5d4037 100%); }
+    .tab-active { background: #3e2723; color: #fff; }
+    .tab-inactive { background: #efe9e4; color: #4e342e; }
+    .chip-active { background: #3e2723; color: #fff; }
+    .chip-inactive { background: #fff; color: #4e342e; border: 1px solid #d7ccc8; }
+    .modal-backdrop { background: rgba(0, 0, 0, 0.72); }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- Header -->
+  <header class="coffee-grad text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-600/90 flex items-center justify-center font-bold text-lg shadow">☕</div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight tracking-tight">BaristaStandart <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-100 ml-1 align-middle">AI Vision</span></h1>
+          <p class="text-xs text-amber-100/90">Alsancak · Hilltown · Bayraklı · Urla</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="syncBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100">
+          ● Çevrimdışı / Yerel Mod
+        </span>
+      </div>
+    </div>
+    <!-- Main Navigation -->
+    <div class="max-w-5xl mx-auto px-4 pb-3 flex gap-2">
+      <button id="navBarista" onclick="switchMainTab('barista')" class="flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white text-[#3e2723]">
+        Şube Kalibrasyon (Barista)
+      </button>
+      <button id="navHQ" onclick="switchMainTab('hq')" class="flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white/15 text-white hover:bg-white/25">
+        Merkez Takip Paneli (HQ)
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-5">
+    <!-- ==================== BARISTA VIEW ==================== -->
+    <section id="viewBarista">
+      <!-- Sub-tabs: Espresso / Süt -->
+      <div class="flex bg-[#efe9e4] p-1 rounded-xl mb-5 max-w-md mx-auto shadow-inner">
+        <button id="subBtnEspresso" onclick="switchBaristaMode('espresso')" class="flex-1 py-2 rounded-lg text-sm font-semibold transition tab-active">
+          Espresso Kalibrasyonu
+        </button>
+        <button id="subBtnMilk" onclick="switchBaristaMode('milk')" class="flex-1 py-2 rounded-lg text-sm font-semibold transition tab-inactive">
+          Süt & Krema Kalibrasyonu
+        </button>
+      </div>
+
+      <!-- Common Header Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 sm:p-5 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider mb-1.5">Şube Seçimi</label>
+            <select id="branchSelect" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-sm bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600">
+              <option value="Alsancak">Alsancak</option>
+              <option value="Hilltown">Hilltown</option>
+              <option value="Bayraklı">Bayraklı</option>
+              <option value="Urla">Urla</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider mb-1.5">Vardiya</label>
+            <select id="shiftSelect" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-sm bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600">
+              <option value="Sabah Açılış">Sabah Açılış</option>
+              <option value="Öğlen Değişim">Öğlen Değişim</option>
+              <option value="Akşam Kontrol">Akşam Kontrol</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider mb-1.5">
+              Kalibrasyonu Yapan Barista <span class="text-red-500">*</span>
+            </label>
+            <input id="baristaName" type="text" placeholder="Örn: Mert Yılmaz" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-sm bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            <p id="baristaNameError" class="hidden text-xs text-red-600 mt-1">Lütfen barista adını girin.</p>
+          </div>
+        </div>
+        <!-- Recent Baristas -->
+        <div id="recentBaristasWrap" class="mt-3 flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-[#795548] mr-1">Son girişler:</span>
+        </div>
+      </div>
+
+      <!-- ESPRESSO FORM -->
+      <div id="modeEspresso" class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#efe9e4]">
+          <div>
+            <h2 class="text-base font-bold text-[#3e2723]">Espresso Ölçüm Girişi</h2>
+            <p id="hqRecipeSummary" class="text-xs text-[#6d4c41] mt-0.5"></p>
+          </div>
+          <span id="photoRequiredBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200">
+            📷 Fotoğraf Zorunlu
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">Doz (gr)</label>
+            <input id="espDose" type="number" step="0.1" value="18.0" oninput="previewEspressoStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">Çıktı / Yield (gr)</label>
+            <input id="espYield" type="number" step="0.5" value="38.0" oninput="previewEspressoStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">Akış Süresi (sn)</label>
+            <input id="espTime" type="number" step="0.1" value="28.0" oninput="previewEspressoStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+        </div>
+
+        <!-- Stopwatch -->
+        <div class="bg-[#fcfaf8] border border-[#e5dcd3] rounded-xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold text-[#5d4037] uppercase tracking-wider">Dahili Kronometre</p>
+            <p id="stopwatchDisplay" class="text-3xl font-mono font-bold text-[#3e2723] mt-0.5">00.0 sn</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="swStartBtn" onclick="toggleStopwatch()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">
+              Başlat
+            </button>
+            <button type="button" onclick="resetStopwatch()" class="px-4 py-2 rounded-xl bg-[#efe9e4] hover:bg-[#e0d6ce] text-[#4e342e] text-sm font-semibold transition">
+              Sıfırla
+            </button>
+          </div>
+        </div>
+
+        <!-- Taste Tags -->
+        <div class="mb-5">
+          <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider mb-2">Tadım Notları (Opsiyonel)</label>
+          <div id="tasteTagsContainer" class="flex flex-wrap gap-2">
+            <button type="button" data-tag="Dengeli" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Dengeli</button>
+            <button type="button" data-tag="Ekşi" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Ekşi</button>
+            <button type="button" data-tag="Acı" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Acı</button>
+            <button type="button" data-tag="Sulu" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Sulu</button>
+            <button type="button" data-tag="Krema Az" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Krema Az</button>
+            <button type="button" data-tag="Yanık" onclick="toggleTasteTag(this)" class="px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition">Yanık</button>
+          </div>
+        </div>
+
+        <!-- Photo Verification + AI Vision -->
+        <div class="mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider">Fotoğraflı Doğrulama (Tartı / Kronometre)</label>
+            <span class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-medium">✨ AI Otomatik Okuma Destekli</span>
+          </div>
+          <p class="text-[11px] text-[#795548] mb-2">İpucu: Tartı ekranı ve kronometreyi yansımasız ve karşıdan çekerseniz yapay zeka değerleri otomatik doldurur.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#8d6e63] bg-[#fcfaf8] hover:bg-[#efe9e4] text-sm font-semibold text-[#4e342e] transition">
+              <span>📷 Fotoğraf Çek / Yükle</span>
+              <input id="espPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, 'esp')" />
+            </label>
+            <button type="button" id="espAiBtn" onclick="triggerManualAI('esp')" class="hidden px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm">
+              ✨ AI ile Tekrar Oku
+            </button>
+            <button type="button" id="espClearPhotoBtn" onclick="clearPhoto('esp')" class="hidden text-xs text-red-600 font-semibold hover:underline">Fotoğrafı Kaldır</button>
+          </div>
+          <p id="espAiStatus" class="hidden text-xs font-semibold mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"></p>
+          <div id="espPhotoPreviewWrap" class="hidden mt-3 relative max-w-xs rounded-xl overflow-hidden border border-[#d7ccc8] shadow-sm">
+            <img id="espPhotoPreview" src="" alt="Önizleme" class="w-full h-48 object-cover" />
+            <div id="espPhotoStamp" class="absolute bottom-0 inset-x-0 bg-black/65 text-white text-[11px] px-2.5 py-1.5 leading-snug"></div>
+          </div>
+        </div>
+
+        <!-- Live Diagnosis -->
+        <div id="espDiagnosisBox" class="rounded-xl p-4 mb-5 border"></div>
+
+        <button type="button" onclick="saveEspressoRecord()" class="w-full py-3 rounded-xl coffee-grad text-white font-bold text-sm shadow hover:opacity-95 transition">
+          Espresso Kalibrasyonunu Kaydet
+        </button>
+        <p id="espSaveMsg" class="hidden text-center text-sm font-semibold text-emerald-700 mt-3"></p>
+      </div>
+
+      <!-- MILK FORM -->
+      <div id="modeMilk" class="hidden bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#efe9e4]">
+          <div>
+            <h2 class="text-base font-bold text-[#3e2723]">Süt & Krema Kalibrasyonu</h2>
+            <p class="text-xs text-[#6d4c41] mt-0.5">Doğru gramaj ve sıcaklık ile günlük süt firesini önleyin.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">İçecek / Bardak</label>
+            <select id="milkDrink" onchange="onMilkDrinkChange()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-sm font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600">
+              <option value="Cortado">Cortado (Hedef: 90 gr)</option>
+              <option value="Flat White">Flat White (Hedef: 140 gr)</option>
+              <option value="8 oz Latte" selected>8 oz Latte (Hedef: 190 gr)</option>
+              <option value="12 oz Cappuccino">12 oz Cappuccino (Hedef: 220 gr)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">
+              Pot'a Alınan Süt (gr) <span id="milkTargetLabel" class="text-amber-700 font-normal"></span>
+            </label>
+            <input id="milkGrams" type="number" step="1" value="190" oninput="previewMilkStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">Buhar Sıcaklığı (°C) <span class="text-[#795548] font-normal">(İdeal: 58–65°C)</span></label>
+            <input id="milkTemp" type="number" step="1" value="62" oninput="previewMilkStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5d4037] mb-1">Kalan / Dökülen Süt (ml)</label>
+            <input id="milkWaste" type="number" step="1" value="0" oninput="previewMilkStatus()" class="w-full rounded-xl border border-[#d7ccc8] px-3 py-2.5 text-base font-semibold bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider mb-2">Köpük (Mikroköpük) Dokusu</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-foam="İnce" onclick="selectFoam(this)" class="foam-btn py-2.5 rounded-xl text-sm font-semibold chip-inactive transition">İnce (0.5 cm)</button>
+            <button type="button" data-foam="İdeal" onclick="selectFoam(this)" class="foam-btn py-2.5 rounded-xl text-sm font-semibold chip-active transition">İdeal (1 cm)</button>
+            <button type="button" data-foam="Kalın" onclick="selectFoam(this)" class="foam-btn py-2.5 rounded-xl text-sm font-semibold chip-inactive transition">Kalın (1.5 cm+)</button>
+          </div>
+        </div>
+
+        <!-- Milk Photo + AI Vision -->
+        <div class="mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="block text-xs font-semibold text-[#5d4037] uppercase tracking-wider">Fotoğraflı Doğrulama (Tartı / Termometre / Bardak)</label>
+            <span class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-medium">✨ AI Otomatik Okuma Destekli</span>
+          </div>
+          <p class="text-[11px] text-[#795548] mb-2">İpucu: Tartı ekranı, termometre kadranı ve süt köpüğünü aynı karede net şekilde çekerseniz değerler otomatik doldurulur.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#8d6e63] bg-[#fcfaf8] hover:bg-[#efe9e4] text-sm font-semibold text-[#4e342e] transition">
+              <span>📷 Fotoğraf Çek / Yükle</span>
+              <input id="milkPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, 'milk')" />
+            </label>
+            <button type="button" id="milkAiBtn" onclick="triggerManualAI('milk')" class="hidden px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm">
+              ✨ AI ile Tekrar Oku
+            </button>
+            <button type="button" id="milkClearPhotoBtn" onclick="clearPhoto('milk')" class="hidden text-xs text-red-600 font-semibold hover:underline">Fotoğrafı Kaldır</button>
+          </div>
+          <p id="milkAiStatus" class="hidden text-xs font-semibold mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"></p>
+          <div id="milkPhotoPreviewWrap" class="hidden mt-3 relative max-w-xs rounded-xl overflow-hidden border border-[#d7ccc8] shadow-sm">
+            <img id="milkPhotoPreview" src="" alt="Önizleme" class="w-full h-48 object-cover" />
+            <div id="milkPhotoStamp" class="absolute bottom-0 inset-x-0 bg-black/65 text-white text-[11px] px-2.5 py-1.5 leading-snug"></div>
+          </div>
+        </div>
+
+        <div id="milkDiagnosisBox" class="rounded-xl p-4 mb-5 border"></div>
+
+        <button type="button" onclick="saveMilkRecord()" class="w-full py-3 rounded-xl coffee-grad text-white font-bold text-sm shadow hover:opacity-95 transition">
+          Süt Kalibrasyonunu Kaydet
+        </button>
+        <p id="milkSaveMsg" class="hidden text-center text-sm font-semibold text-emerald-700 mt-3"></p>
+      </div>
+    </section>
+
+    <!-- ==================== HQ VIEW ==================== -->
+    <section id="viewHQ" class="hidden">
+      <!-- PIN Lock -->
+      <div id="hqPinGate" class="max-w-sm mx-auto bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-6 text-center mt-6">
+        <div class="w-12 h-12 rounded-2xl bg-[#efe9e4] text-[#3e2723] flex items-center justify-center text-xl mx-auto mb-3">🔒</div>
+        <h2 class="text-lg font-bold text-[#3e2723]">Merkez Paneli Girişi</h2>
+        <p class="text-xs text-[#6d4c41] mt-1 mb-4">Yönetici PIN kodunu girin (Varsayılan: <span class="font-mono font-bold">1234</span>)</p>
+        <input id="hqPinInput" type="password" maxlength="8" placeholder="PIN Kodu" class="w-full text-center tracking-widest text-lg font-bold rounded-xl border border-[#d7ccc8] px-3 py-2.5 mb-3 focus:outline-none focus:ring-2 focus:ring-amber-600" onkeydown="if(event.key==='Enter') unlockHQ()" />
+        <button type="button" onclick="unlockHQ()" class="w-full py-2.5 rounded-xl coffee-grad text-white font-bold text-sm">Giriş Yap</button>
+        <p id="hqPinError" class="hidden text-xs text-red-600 mt-2">Hatalı PIN kodu.</p>
+      </div>
+
+      <!-- HQ Content -->
+      <div id="hqContent" class="hidden">
+        <!-- HQ Sub-tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex bg-[#efe9e4] p-1 rounded-xl">
+            <button id="hqTabEspresso" onclick="switchHQMode('espresso')" class="px-4 py-2 rounded-lg text-sm font-semibold transition tab-active">Espresso Takibi</button>
+            <button id="hqTabMilk" onclick="switchHQMode('milk')" class="px-4 py-2 rounded-lg text-sm font-semibold transition tab-inactive">Süt & Fire Takibi</button>
+          </div>
+          <button onclick="lockHQ()" class="text-xs font-semibold text-[#6d4c41] hover:text-red-700 px-3 py-1.5 rounded-lg border border-[#d7ccc8] bg-white">
+            Kilitle / Çıkış
+          </button>
+        </div>
+
+        <!-- Branch Filter Chips & Search -->
+        <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div id="hqBranchChips" class="flex flex-wrap gap-1.5">
+            <button onclick="setHQBranchFilter('Tümü')" data-branch="Tümü" class="hq-chip px-3 py-1.5 rounded-full text-xs font-semibold chip-active">Tümü</button>
+            <button onclick="setHQBranchFilter('Alsancak')" data-branch="Alsancak" class="hq-chip px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive">Alsancak</button>
+            <button onclick="setHQBranchFilter('Hilltown')" data-branch="Hilltown" class="hq-chip px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive">Hilltown</button>
+            <button onclick="setHQBranchFilter('Bayraklı')" data-branch="Bayraklı" class="hq-chip px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive">Bayraklı</button>
+            <button onclick="setHQBranchFilter('Urla')" data-branch="Urla" class="hq-chip px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive">Urla</button>
+          </div>
+          <input id="hqSearch" type="text" placeholder="Barista veya şube ara..." oninput="renderHQ()" class="w-full sm:w-56 rounded-xl border border-[#d7ccc8] px-3 py-1.5 text-sm bg-[#fcfaf8] focus:outline-none focus:ring-2 focus:ring-amber-600" />
+        </div>
+
+        <!-- HQ ESPRESSO -->
+        <div id="hqEspressoSection">
+          <div id="hqEspKPIs" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5"></div>
+
+          <!-- Recipe Settings -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 sm:p-5 mb-5">
+            <h3 class="text-sm font-bold text-[#3e2723] mb-3">Merkez Hedef Reçete & Ayarlar</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5d4037] mb-1">Hedef Doz (gr)</label>
+                <input id="setDose" type="number" step="0.1" class="w-full rounded-lg border border-[#d7ccc8] px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5d4037] mb-1">Hedef Çıktı (gr)</label>
+                <input id="setYield" type="number" step="0.5" class="w-full rounded-lg border border-[#d7ccc8] px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5d4037] mb-1">Hedef Süre (sn)</label>
+                <input id="setTime" type="number" step="0.5" class="w-full rounded-lg border border-[#d7ccc8] px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5d4037] mb-1">Süre Toleransı (±sn)</label>
+                <input id="setTol" type="number" step="0.5" class="w-full rounded-lg border border-[#d7ccc8] px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5d4037] mb-1">Yönetici PIN</label>
+                <input id="setPin" type="text" maxlength="8" class="w-full rounded-lg border border-[#d7ccc8] px-2.5 py-1.5 text-sm font-semibold font-mono" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#4e342e] cursor-pointer">
+                <input id="setPhotoReq" type="checkbox" class="rounded accent-amber-700 w-4 h-4" />
+                Fotoğraflı doğrulama zorunlu olsun
+              </label>
+              <button type="button" onclick="saveHQSettings()" class="px-4 py-2 rounded-xl coffee-grad text-white text-xs font-bold shadow">
+                Ayarları Güncelle
+              </button>
+            </div>
+          </div>
+
+          <!-- Espresso Table -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#efe9e4] text-[#4e342e] text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Tarih / Vardiya</th>
+                    <th class="px-4 py-3">Şube</th>
+                    <th class="px-4 py-3">Barista</th>
+                    <th class="px-4 py-3">Ölçüm</th>
+                    <th class="px-4 py-3">Durum</th>
+                    <th class="px-4 py-3">Doğrulama</th>
+                  </tr>
+                </thead>
+                <tbody id="hqEspTableBody" class="divide-y divide-[#efe9e4]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- HQ MILK -->
+        <div id="hqMilkSection" class="hidden">
+          <div id="hqMilkKPIs" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5"></div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] p-4 sm:p-5 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 class="text-sm font-bold text-[#3e2723]">Şube Süt Verimliliği & Fire Karşılaştırması</h3>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-[#5d4037]">Süt Litre Fiyatı (TL):</label>
+                <input id="setMilkPrice" type="number" step="1" class="w-20 rounded-lg border border-[#d7ccc8] px-2 py-1 text-sm font-bold" onchange="saveMilkPrice()" />
+              </div>
+            </div>
+            <div id="hqMilkBranchBars" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-[#e5dcd3] overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#efe9e4] text-[#4e342e] text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Tarih / Vardiya</th>
+                    <th class="px-4 py-3">Şube</th>
+                    <th class="px-4 py-3">Barista</th>
+                    <th class="px-4 py-3">İçecek & Ölçüm</th>
+                    <th class="px-4 py-3">Fire / Durum</th>
+                    <th class="px-4 py-3">Doğrulama</th>
+                  </tr>
+                </thead>
+                <tbody id="hqMilkTableBody" class="divide-y divide-[#efe9e4]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Photo Modal -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closePhotoModal(event)">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 coffee-grad text-white flex items-center justify-between">
+        <span id="modalTitle" class="text-sm font-bold">Doğrulama Fotoğrafı</span>
+        <button onclick="closePhotoModal()" class="text-white/80 hover:text-white text-lg font-bold leading-none">×</button>
+      </div>
+      <div class="p-4">
+        <img id="modalImg" src="" alt="Doğrulama" class="w-full max-h-[60vh] object-contain rounded-xl bg-[#f4f0ec]" />
+        <p id="modalCaption" class="text-xs text-[#5d4037] mt-3 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BRANCHES = ['Alsancak', 'Hilltown', 'Bayraklı', 'Urla'];
+    const MILK_TARGETS = {
+      'Cortado': 90,
+      'Flat White': 140,
+      '8 oz Latte': 190,
+      '12 oz Cappuccino': 220
+    };
+
+    const STORAGE_KEYS = {
+      settings: 'bs_settings_v1',
+      espRecords: 'bs_esp_records_v1',
+      milkRecords: 'bs_milk_records_v1',
+      recentBaristas: 'bs_recent_baristas_v1'
+    };
+
+    const defaultSettings = {
+      dose: 18.0,
+      yield: 38.0,
+      time: 28.0,
+      tol: 2.0,
+      photoRequired: false,
+      pin: '1234',
+      milkPrice: 48
+    };
+
+    const sampleSvg = (title, sub, color) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+        <rect width="600" height="400" fill="${color}"/>
+        <circle cx="300" cy="175" r="95" fill="#fff" opacity="0.16"/>
+        <text x="300" y="180" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="28" font-weight="bold">${title}</text>
+        <text x="300" y="220" text-anchor="middle" fill="#fff" opacity="0.9" font-family="sans-serif" font-size="18">${sub}</text>
+        <text x="300" y="365" text-anchor="middle" fill="#fff" opacity="0.7" font-family="sans-serif" font-size="13">BaristaStandart Doğrulama Örneği</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    };
+
+    const defaultEspRecords = [
+      { id: 1, date: '22 Ara 08:15', branch: 'Alsancak', shift: 'Sabah Açılış', barista: 'Mert Yılmaz', dose: 18.0, yield: 38.0, time: 28.0, tags: ['Dengeli'], photo: sampleSvg('18.0g / 38.0g', '28.0 sn • Alsancak', '#2e7d32') },
+      { id: 2, date: '22 Ara 08:30', branch: 'Hilltown', shift: 'Sabah Açılış', barista: 'Zeynep Kaya', dose: 18.0, yield: 42.0, time: 23.0, tags: ['Ekşi', 'Sulu'], photo: sampleSvg('18.0g / 42.0g', '23.0 sn • Hilltown', '#c62828') },
+      { id: 3, date: '22 Ara 08:42', branch: 'Bayraklı', shift: 'Sabah Açılış', barista: 'Emre Demir', dose: 18.2, yield: 37.5, time: 29.5, tags: ['Dengeli'], photo: sampleSvg('18.2g / 37.5g', '29.5 sn • Bayraklı', '#2e7d32') },
+      { id: 4, date: '22 Ara 09:00', branch: 'Urla', shift: 'Sabah Açılış', barista: 'Deniz Aksoy', dose: 17.8, yield: 39.0, time: 25.5, tags: ['Krema Az'], photo: sampleSvg('17.8g / 39.0g', '25.5 sn • Urla', '#ef6c00') }
+    ];
+
+    const defaultMilkRecords = [
+      { id: 101, date: '22 Ara 08:20', branch: 'Alsancak', shift: 'Sabah Açılış', barista: 'Mert Yılmaz', drink: '8 oz Latte', grams: 195, target: 190, temp: 62, foam: 'İdeal', wasteMl: 5, photo: sampleSvg('8 oz Latte', '195g • 62°C • İdeal', '#4e342e') },
+      { id: 102, date: '22 Ara 08:40', branch: 'Hilltown', shift: 'Sabah Açılış', barista: 'Zeynep Kaya', drink: '12 oz Cappuccino', grams: 265, target: 220, temp: 68, foam: 'Kalın', wasteMl: 45, photo: sampleSvg('12 oz Cappuccino', '265g • 68°C • Yüksek Fire', '#b71c1c') },
+      { id: 103, date: '22 Ara 08:50', branch: 'Bayraklı', shift: 'Sabah Açılış', barista: 'Emre Demir', drink: 'Flat White', grams: 145, target: 140, temp: 61, foam: 'İdeal', wasteMl: 5, photo: sampleSvg('Flat White', '145g • 61°C • İdeal', '#2e7d32') },
+      { id: 104, date: '22 Ara 09:10', branch: 'Urla', shift: 'Sabah Açılış', barista: 'Deniz Aksoy', drink: 'Cortado', grams: 115, target: 90, temp: 64, foam: 'İnce', wasteMl: 25, photo: sampleSvg('Cortado', '115g • 64°C • +25g Fazla', '#e65100') }
+    ];
+
+    let state = {
+      settings: loadJSON(STORAGE_KEYS.settings, defaultSettings),
+      espRecords: loadJSON(STORAGE_KEYS.espRecords, defaultEspRecords),
+      milkRecords: loadJSON(STORAGE_KEYS.milkRecords, defaultMilkRecords),
+      recentBaristas: loadJSON(STORAGE_KEYS.recentBaristas, ['Mert Yılmaz', 'Zeynep Kaya', 'Emre Demir', 'Deniz Aksoy']),
+      selectedTags: [],
+      selectedFoam: 'İdeal',
+      espPhoto: null,
+      milkPhoto: null,
+      hqUnlocked: false,
+      hqBranchFilter: 'Tümü',
+      hqMode: 'espresso'
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    function nowFormatted() {
+      const d = new Date();
+      const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      return `${d.getDate()} ${months[d.getMonth()]} ${hh}:${mm}`;
+    }
+
+    // Navigation
+    function switchMainTab(tab) {
+      const isBarista = tab === 'barista';
+      document.getElementById('viewBarista').classList.toggle('hidden', !isBarista);
+      document.getElementById('viewHQ').classList.toggle('hidden', isBarista);
+
+      document.getElementById('navBarista').className = isBarista
+        ? 'flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white text-[#3e2723]'
+        : 'flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white/15 text-white hover:bg-white/25';
+      document.getElementById('navHQ').className = !isBarista
+        ? 'flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white text-[#3e2723]'
+        : 'flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition bg-white/15 text-white hover:bg-white/25';
+
+      if (!isBarista && state.hqUnlocked) renderHQ();
+    }
+
+    function switchBaristaMode(mode) {
+      const isEsp = mode === 'espresso';
+      document.getElementById('modeEspresso').classList.toggle('hidden', !isEsp);
+      document.getElementById('modeMilk').classList.toggle('hidden', isEsp);
+      document.getElementById('subBtnEspresso').className = 'flex-1 py-2 rounded-lg text-sm font-semibold transition ' + (isEsp ? 'tab-active' : 'tab-inactive');
+      document.getElementById('subBtnMilk').className = 'flex-1 py-2 rounded-lg text-sm font-semibold transition ' + (!isEsp ? 'tab-active' : 'tab-inactive');
+    }
+
+    function switchHQMode(mode) {
+      state.hqMode = mode;
+      const isEsp = mode === 'espresso';
+      document.getElementById('hqEspressoSection').classList.toggle('hidden', !isEsp);
+      document.getElementById('hqMilkSection').classList.toggle('hidden', isEsp);
+      document.getElementById('hqTabEspresso').className = 'px-4 py-2 rounded-lg text-sm font-semibold transition ' + (isEsp ? 'tab-active' : 'tab-inactive');
+      document.getElementById('hqTabMilk').className = 'px-4 py-2 rounded-lg text-sm font-semibold transition ' + (!isEsp ? 'tab-active' : 'tab-inactive');
+      renderHQ();
+    }
+
+    // Recent baristas
+    function renderRecentBaristas() {
+      const wrap = document.getElementById('recentBaristasWrap');
+      wrap.innerHTML = '<span class="text-[11px] text-[#795548] mr-1">Son girişler:</span>';
+      state.recentBaristas.slice(0, 5).forEach(name => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#efe9e4] hover:bg-[#e0d6ce] text-[#4e342e] transition';
+        btn.textContent = name;
+        btn.onclick = () => {
+          document.getElementById('baristaName').value = name;
+          document.getElementById('baristaNameError').classList.add('hidden');
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function rememberBarista(name) {
+      state.recentBaristas = [name, ...state.recentBaristas.filter(n => n !== name)].slice(0, 6);
+      saveJSON(STORAGE_KEYS.recentBaristas, state.recentBaristas);
+      renderRecentBaristas();
+    }
+
+    // Stopwatch
+    let swTimer = null;
+    let swStart = 0;
+    let swElapsed = 0;
+    function toggleStopwatch() {
+      const btn = document.getElementById('swStartBtn');
+      if (swTimer) {
+        clearInterval(swTimer);
+        swTimer = null;
+        btn.textContent = 'Devam Et';
+        btn.className = 'px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition';
+        document.getElementById('espTime').value = (swElapsed / 1000).toFixed(1);
+        previewEspressoStatus();
+      } else {
+        swStart = Date.now() - swElapsed;
+        swTimer = setInterval(() => {
+          swElapsed = Date.now() - swStart;
+          document.getElementById('stopwatchDisplay').textContent = (swElapsed / 1000).toFixed(1).padStart(4, '0') + ' sn';
+        }, 100);
+        btn.textContent = 'Durdur & Aktar';
+        btn.className = 'px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition';
+      }
+    }
+    function resetStopwatch() {
+      if (swTimer) { clearInterval(swTimer); swTimer = null; }
+      swElapsed = 0;
+      document.getElementById('stopwatchDisplay').textContent = '00.0 sn';
+      const btn = document.getElementById('swStartBtn');
+      btn.textContent = 'Başlat';
+      btn.className = 'px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition';
+    }
+
+    // Taste tags & Foam
+    function toggleTasteTag(btn) {
+      const tag = btn.dataset.tag;
+      if (state.selectedTags.includes(tag)) {
+        state.selectedTags = state.selectedTags.filter(t => t !== tag);
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold chip-inactive transition';
+      } else {
+        state.selectedTags.push(tag);
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold chip-active transition';
+      }
+    }
+
+    function selectFoam(btn) {
+      state.selectedFoam = btn.dataset.foam;
+      document.querySelectorAll('.foam-btn').forEach(b => {
+        b.className = 'foam-btn py-2.5 rounded-xl text-sm font-semibold transition ' + (b === btn ? 'chip-active' : 'chip-inactive');
+      });
+      previewMilkStatus();
+    }
+
+    // AI Vision Analyzer
+    async function analyzePhotoWithAI(dataUrl, mode) {
+      const statusEl = document.getElementById(mode === 'milk' ? 'milkAiStatus' : 'espAiStatus');
+      statusEl.textContent = "⏳ Fotoğraf yapay zeka ile analiz ediliyor...";
+      statusEl.className = "text-xs font-semibold mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900";
+      statusEl.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/.netlify/functions/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: dataUrl, mode })
+        });
+        if (!res.ok) throw new Error('Sunucu yanıt vermedi');
+        const result = await res.json();
+
+        let filled = [];
+        if (mode === 'milk') {
+          if (result.grams !== null && result.grams !== undefined) {
+            document.getElementById('milkGrams').value = result.grams;
+            filled.push(`Gramaj: ${result.grams}g`);
+          }
+          if (result.temp !== null && result.temp !== undefined) {
+            document.getElementById('milkTemp').value = result.temp;
+            filled.push(`Sıcaklık: ${result.temp}°C`);
+          }
+          if (result.foam) {
+            const btn = document.querySelector(`.foam-btn[data-foam="${result.foam}"]`);
+            if (btn) selectFoam(btn);
+            filled.push(`Köpük: ${result.foam}`);
+          }
+          previewMilkStatus();
+        } else {
+          if (result.yield !== null && result.yield !== undefined) {
+            document.getElementById('espYield').value = result.yield;
+            filled.push(`Çıktı: ${result.yield}g`);
+          }
+          if (result.time !== null && result.time !== undefined) {
+            document.getElementById('espTime').value = result.time;
+            filled.push(`Süre: ${result.time}sn`);
+          }
+          previewEspressoStatus();
+        }
+
+        const summary = filled.length ? `(${filled.join(', ')})` : '(Net sayı okunamadı, elle girebilirsiniz)';
+        statusEl.textContent = result.note ? `✨ AI: ${result.note} ${summary}` : `✓ AI okuma tamamlandı ${summary}`;
+        statusEl.className = "text-xs font-semibold mt-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900";
+      } catch (e) {
+        statusEl.textContent = "⚠️ Otomatik AI okuma şu an kullanılamıyor (Netlify + GEMINI_API_KEY bağlantısı gerekli). Değerleri elle girebilirsiniz.";
+        statusEl.className = "text-xs font-semibold mt-2 px-3 py-2 rounded-lg bg-gray-100 border border-gray-300 text-gray-700";
+      }
+    }
+
+    function triggerManualAI(mode) {
+      const photo = mode === 'milk' ? state.milkPhoto : state.espPhoto;
+      if (photo) analyzePhotoWithAI(photo, mode);
+    }
+
+    // Photo compression
+    function handlePhotoUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const branch = document.getElementById('branchSelect').value;
+          const barista = document.getElementById('baristaName').value.trim() || 'Barista';
+          if (type === 'esp') {
+            state.espPhoto = dataUrl;
+            document.getElementById('espPhotoPreview').src = dataUrl;
+            document.getElementById('espPhotoStamp').textContent = `${branch} • ${barista} • ${nowFormatted()}`;
+            document.getElementById('espPhotoPreviewWrap').classList.remove('hidden');
+            document.getElementById('espClearPhotoBtn').classList.remove('hidden');
+            document.getElementById('espAiBtn').classList.remove('hidden');
+            analyzePhotoWithAI(dataUrl, 'esp');
+          } else {
+            state.milkPhoto = dataUrl;
+            document.getElementById('milkPhotoPreview').src = dataUrl;
+            document.getElementById('milkPhotoStamp').textContent = `${branch} • ${barista} • ${nowFormatted()}`;
+            document.getElementById('milkPhotoPreviewWrap').classList.remove('hidden');
+            document.getElementById('milkClearPhotoBtn').classList.remove('hidden');
+            document.getElementById('milkAiBtn').classList.remove('hidden');
+            analyzePhotoWithAI(dataUrl, 'milk');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto(type) {
+      if (type === 'esp') {
+        state.espPhoto = null;
+        document.getElementById('espPhotoInput').value = '';
+        document.getElementById('espPhotoPreviewWrap').classList.add('hidden');
+        document.getElementById('espClearPhotoBtn').classList.add('hidden');
+        document.getElementById('espAiBtn').classList.add('hidden');
+        document.getElementById('espAiStatus').classList.add('hidden');
+      } else {
+        state.milkPhoto = null;
+        document.getElementById('milkPhotoInput').value = '';
+        document.getElementById('milkPhotoPreviewWrap').classList.add('hidden');
+        document.getElementById('milkClearPhotoBtn').classList.add('hidden');
+        document.getElementById('milkAiBtn').classList.add('hidden');
+        document.getElementById('milkAiStatus').classList.add('hidden');
+      }
+    }
+
+    // Status Evaluation
+    function evaluateEspresso(dose, yld, time) {
+      const s = state.settings;
+      const diffTime = time - s.time;
+      const diffYield = Math.abs(yld - s.yield);
+      if (Math.abs(diffTime) <= s.tol && diffYield <= 2.5) {
+        return { level: 'green', label: 'Standartta', tip: 'Harika! Reçete merkez hedefleriyle uyumlu. Servis için uygun.' };
+      }
+      if (Math.abs(diffTime) <= s.tol + 2.5 && diffYield <= 4.5) {
+        const dir = diffTime < 0 ? '1 kademe incelt' : '1 kademe kalınlaştır';
+        return { level: 'yellow', label: 'Sınırda', tip: `Akış süresini merkeze yaklaştırmak için öğütümü ${dir}.` };
+      }
+      const dir = diffTime < 0 ? '2 kademe incelt (çok hızlı akıyor, ekşi/sulu riski)' : '2 kademe kalınlaştır (çok yavaş akıyor, acı/yanık riski)';
+      return { level: 'red', label: 'Standart Dışı', tip: `Öğütümü ${dir} ve 1 shot daha alıp yeniden ölç.` };
+    }
+
+    function previewEspressoStatus() {
+      const dose = parseFloat(document.getElementById('espDose').value) || 0;
+      const yld = parseFloat(document.getElementById('espYield').value) || 0;
+      const time = parseFloat(document.getElementById('espTime').value) || 0;
+      const ev = evaluateEspresso(dose, yld, time);
+      const box = document.getElementById('espDiagnosisBox');
+      const colors = {
+        green: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        yellow: 'bg-amber-50 border-amber-200 text-amber-900',
+        red: 'bg-red-50 border-red-200 text-red-900'
+      };
+      box.className = 'rounded-xl p-4 mb-5 border ' + colors[ev.level];
+      box.innerHTML = `<p class="text-sm font-bold">${ev.label}</p><p class="text-xs mt-1">${ev.tip}</p>`;
+    }
+
+    function saveEspressoRecord() {
+      const barista = document.getElementById('baristaName').value.trim();
+      if (!barista) {
+        document.getElementById('baristaNameError').classList.remove('hidden');
+        document.getElementById('baristaName').focus();
+        return;
+      }
+      document.getElementById('baristaNameError').classList.add('hidden');
+      if (state.settings.photoRequired && !state.espPhoto) {
+        alert('Merkez ayarı gereği fotoğraflı doğrulama zorunludur.');
+        return;
+      }
+      const rec = {
+        id: Date.now(),
+        date: nowFormatted(),
+        branch: document.getElementById('branchSelect').value,
+        shift: document.getElementById('shiftSelect').value,
+        barista,
+        dose: parseFloat(document.getElementById('espDose').value) || 0,
+        yield: parseFloat(document.getElementById('espYield').value) || 0,
+        time: parseFloat(document.getElementById('espTime').value) || 0,
+        tags: [...state.selectedTags],
+        photo: state.espPhoto
+      };
+      state.espRecords.unshift(rec);
+      saveJSON(STORAGE_KEYS.espRecords, state.espRecords);
+      rememberBarista(barista);
+      clearPhoto('esp');
+      const msg = document.getElementById('espSaveMsg');
+      msg.textContent = `✓ ${rec.branch} şubesi için espresso kaydı başarıyla eklendi!`;
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3500);
+    }
+
+    // Milk Logic
+    function onMilkDrinkChange() {
+      const drink = document.getElementById('milkDrink').value;
+      const target = MILK_TARGETS[drink] || 190;
+      document.getElementById('milkTargetLabel').textContent = `(Hedef: ${target} gr)`;
+      document.getElementById('milkGrams').value = target;
+      previewMilkStatus();
+    }
+
+    function evaluateMilk(grams, target, temp, wasteMl, foam) {
+      const excess = Math.max(0, grams - target);
+      const totalWaste = Math.max(excess, wasteMl || 0);
+      const issues = [];
+      if (excess >= 25) issues.push(`Pota ${excess} gr fazla süt alındı (günde 50 fincanda ~${((excess * 50)/1000).toFixed(1)} L fire).`);
+      if (temp > 65) issues.push('Süt fazla ısındı (65°C+ protein/şeker bozulur). Buharı daha erken kapat.');
+      if (temp < 55) issues.push('Süt soğuk kaldı (55°C altı).');
+      if (foam === 'Kalın') issues.push('Köpük kalın: Hava alma süresini kısalt.');
+
+      if (excess >= 30 || temp >= 67 || totalWaste >= 35) {
+        return { level: 'red', label: 'Yüksek Fire / Uyarı', totalWaste, tip: issues.join(' ') };
+      }
+      if (issues.length > 0 || excess >= 15) {
+        return { level: 'yellow', label: 'Dikkat', totalWaste, tip: issues.join(' ') || `Hedefin ${excess} gr üzerinde süt kullanıldı.` };
+      }
+      return { level: 'green', label: 'Verimli / Standartta', totalWaste, tip: 'Gramaj, sıcaklık ve mikroköpük ideal aralıkta.' };
+    }
+
+    function previewMilkStatus() {
+      const drink = document.getElementById('milkDrink').value;
+      const target = MILK_TARGETS[drink] || 190;
+      const grams = parseFloat(document.getElementById('milkGrams').value) || 0;
+      const temp = parseFloat(document.getElementById('milkTemp').value) || 0;
+      const wasteMl = parseFloat(document.getElementById('milkWaste').value) || 0;
+      const ev = evaluateMilk(grams, target, temp, wasteMl, state.selectedFoam);
+      const box = document.getElementById('milkDiagnosisBox');
+      const colors = {
+        green: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        yellow: 'bg-amber-50 border-amber-200 text-amber-900',
+        red: 'bg-red-50 border-red-200 text-red-900'
+      };
+      box.className = 'rounded-xl p-4 mb-5 border ' + colors[ev.level];
+      box.innerHTML = `<p class="text-sm font-bold">${ev.label}</p><p class="text-xs mt-1">${ev.tip}</p>`;
+    }
+
+    function saveMilkRecord() {
+      const barista = document.getElementById('baristaName').value.trim();
+      if (!barista) {
+        document.getElementById('baristaNameError').classList.remove('hidden');
+        document.getElementById('baristaName').focus();
+        return;
+      }
+      document.getElementById('baristaNameError').classList.add('hidden');
+      const drink = document.getElementById('milkDrink').value;
+      const rec = {
+        id: Date.now(),
+        date: nowFormatted(),
+        branch: document.getElementById('branchSelect').value,
+        shift: document.getElementById('shiftSelect').value,
+        barista,
+        drink,
+        target: MILK_TARGETS[drink] || 190,
+        grams: parseFloat(document.getElementById('milkGrams').value) || 0,
+        temp: parseFloat(document.getElementById('milkTemp').value) || 0,
+        foam: state.selectedFoam,
+        wasteMl: parseFloat(document.getElementById('milkWaste').value) || 0,
+        photo: state.milkPhoto
+      };
+      state.milkRecords.unshift(rec);
+      saveJSON(STORAGE_KEYS.milkRecords, state.milkRecords);
+      rememberBarista(barista);
+      clearPhoto('milk');
+      const msg = document.getElementById('milkSaveMsg');
+      msg.textContent = `✓ ${rec.branch} şubesi için süt kalibrasyonu kaydedildi!`;
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3500);
+    }
+
+    // HQ Auth
+    function unlockHQ() {
+      const val = document.getElementById('hqPinInput').value.trim();
+      if (val === String(state.settings.pin)) {
+        state.hqUnlocked = true;
+        document.getElementById('hqPinError').classList.add('hidden');
+        document.getElementById('hqPinGate').classList.add('hidden');
+        document.getElementById('hqContent').classList.remove('hidden');
+        loadSettingsIntoInputs();
+        renderHQ();
+      } else {
+        document.getElementById('hqPinError').classList.remove('hidden');
+      }
+    }
+
+    function lockHQ() {
+      state.hqUnlocked = false;
+      document.getElementById('hqPinInput').value = '';
+      document.getElementById('hqPinGate').classList.remove('hidden');
+      document.getElementById('hqContent').classList.add('hidden');
+    }
+
+    function loadSettingsIntoInputs() {
+      document.getElementById('setDose').value = state.settings.dose;
+      document.getElementById('setYield').value = state.settings.yield;
+      document.getElementById('setTime').value = state.settings.time;
+      document.getElementById('setTol').value = state.settings.tol;
+      document.getElementById('setPin').value = state.settings.pin;
+      document.getElementById('setPhotoReq').checked = !!state.settings.photoRequired;
+      document.getElementById('setMilkPrice').value = state.settings.milkPrice || 48;
+    }
+
+    function saveHQSettings() {
+      state.settings.dose = parseFloat(document.getElementById('setDose').value) || 18;
+      state.settings.yield = parseFloat(document.getElementById('setYield').value) || 38;
+      state.settings.time = parseFloat(document.getElementById('setTime').value) || 28;
+      state.settings.tol = parseFloat(document.getElementById('setTol').value) || 2;
+      state.settings.pin = document.getElementById('setPin').value.trim() || '1234';
+      state.settings.photoRequired = document.getElementById('setPhotoReq').checked;
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      updateRecipeSummary();
+      renderHQ();
+      alert('Merkez ayarları güncellendi!');
+    }
+
+    function saveMilkPrice() {
+      state.settings.milkPrice = parseFloat(document.getElementById('setMilkPrice').value) || 48;
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      renderHQ();
+    }
+
+    function setHQBranchFilter(b) {
+      state.hqBranchFilter = b;
+      document.querySelectorAll('.hq-chip').forEach(btn => {
+        btn.className = 'hq-chip px-3 py-1.5 rounded-full text-xs font-semibold ' + (btn.dataset.branch === b ? 'chip-active' : 'chip-inactive');
+      });
+      renderHQ();
+    }
+
+    function updateRecipeSummary() {
+      const s = state.settings;
+      document.getElementById('hqRecipeSummary').textContent = `Merkez Hedefi: ${s.dose}g doz → ${s.yield}g çıktı • ${s.time}±${s.tol} sn`;
+      document.getElementById('photoRequiredBadge').classList.toggle('hidden', !s.photoRequired);
+    }
+
+    function badgeHTML(level, label) {
+      const map = {
+        green: 'bg-emerald-100 text-emerald-800',
+        yellow: 'bg-amber-100 text-amber-800',
+        red: 'bg-red-100 text-red-800'
+      };
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${map[level]}">${label}</span>`;
+    }
+
+    function renderHQ() {
+      const q = (document.getElementById('hqSearch').value || '').toLowerCase();
+      // Espresso
+      const espFiltered = state.espRecords.filter(r => {
+        const matchB = state.hqBranchFilter === 'Tümü' || r.branch === state.hqBranchFilter;
+        const matchQ = !q || r.barista.toLowerCase().includes(q) || r.branch.toLowerCase().includes(q);
+        return matchB && matchQ;
+      });
+      const greenCount = espFiltered.filter(r => evaluateEspresso(r.dose, r.yield, r.time).level === 'green').length;
+      const photoCount = espFiltered.filter(r => !!r.photo).length;
+      const rate = espFiltered.length ? Math.round((greenCount / espFiltered.length) * 100) : 0;
+      const photoRate = espFiltered.length ? Math.round((photoCount / espFiltered.length) * 100) : 0;
+
+      document.getElementById('hqEspKPIs').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Toplam Kayıt</p><p class="text-2xl font-bold text-[#3e2723] mt-1">${espFiltered.length}</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Uyum Oranı</p><p class="text-2xl font-bold text-emerald-700 mt-1">%${rate}</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Fotoğraf Doğrulama</p><p class="text-2xl font-bold text-amber-700 mt-1">%${photoRate}</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Aktif Şube</p><p class="text-2xl font-bold text-[#3e2723] mt-1">${BRANCHES.length}</p></div>
+      `;
+
+      const espBody = document.getElementById('hqEspTableBody');
+      espBody.innerHTML = espFiltered.length ? espFiltered.map(r => {
+        const ev = evaluateEspresso(r.dose, r.yield, r.time);
+        const safeCap = `${r.branch} • ${r.barista} • ${r.dose}g → ${r.yield}g • ${r.time} sn (${r.date})`.replace(/'/g, "");
+        return `<tr class="hover:bg-[#fcfaf8]">
+          <td class="px-4 py-3 text-xs"><div class="font-semibold text-[#3e2723]">${r.date}</div><div class="text-[#795548]">${r.shift}</div></td>
+          <td class="px-4 py-3 font-semibold text-xs">${r.branch}</td>
+          <td class="px-4 py-3 text-xs">${r.barista}</td>
+          <td class="px-4 py-3 text-xs font-mono">${r.dose}g → ${r.yield}g • <b>${r.time} sn</b></td>
+          <td class="px-4 py-3">${badgeHTML(ev.level, ev.label)}</td>
+          <td class="px-4 py-3">${r.photo ? `<button onclick="openPhotoModal('${r.id}', 'esp', '${safeCap}')" class="text-xs font-bold text-amber-800 hover:underline">Fotoğrafı Gör</button>` : '<span class="text-xs text-gray-400">Yok</span>'}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-500">Kayıt bulunamadı.</td></tr>`;
+
+      // Milk
+      const milkFiltered = state.milkRecords.filter(r => {
+        const matchB = state.hqBranchFilter === 'Tümü' || r.branch === state.hqBranchFilter;
+        const matchQ = !q || r.barista.toLowerCase().includes(q) || r.branch.toLowerCase().includes(q);
+        return matchB && matchQ;
+      });
+      let totalWasteMl = 0;
+      milkFiltered.forEach(r => {
+        const ev = evaluateMilk(r.grams, r.target, r.temp, r.wasteMl, r.foam);
+        totalWasteMl += ev.totalWaste;
+      });
+      const price = state.settings.milkPrice || 48;
+      const monthlyL = (totalWasteMl * 30 / 1000).toFixed(1);
+      const monthlyCost = Math.round((totalWasteMl * 30 / 1000) * price);
+
+      document.getElementById('hqMilkKPIs').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Ölçüm Sayısı</p><p class="text-2xl font-bold text-[#3e2723] mt-1">${milkFiltered.length}</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Kayıtlı Fire</p><p class="text-2xl font-bold text-red-700 mt-1">${totalWasteMl} ml</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Aylık Tahmini Fire</p><p class="text-2xl font-bold text-amber-700 mt-1">~${monthlyL} L</p></div>
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dcd3] shadow-sm"><p class="text-[11px] font-semibold text-[#795548] uppercase">Tahmini Maliyet</p><p class="text-2xl font-bold text-[#3e2723] mt-1">~${monthlyCost} ₺</p></div>
+      `;
+
+      // Branch bars
+      const bars = document.getElementById('hqMilkBranchBars');
+      const maxBranchWaste = Math.max(50, ...BRANCHES.map(b => state.milkRecords.filter(r => r.branch === b).reduce((acc, r) => acc + evaluateMilk(r.grams, r.target, r.temp, r.wasteMl, r.foam).totalWaste, 0)));
+      bars.innerHTML = BRANCHES.map(b => {
+        const w = state.milkRecords.filter(r => r.branch === b).reduce((acc, r) => acc + evaluateMilk(r.grams, r.target, r.temp, r.wasteMl, r.foam).totalWaste, 0);
+        const pct = Math.min(100, Math.round((w / maxBranchWaste) * 100));
+        const col = w >= 40 ? 'bg-red-500' : w >= 20 ? 'bg-amber-500' : 'bg-emerald-600';
+        return `<div>
+          <div class="flex justify-between text-xs font-semibold mb-1"><span>${b}</span><span>${w} ml fire</span></div>
+          <div class="w-full h-2.5 bg-[#efe9e4] rounded-full overflow-hidden"><div class="${col} h-full rounded-full" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+
+      const milkBody = document.getElementById('hqMilkTableBody');
+      milkBody.innerHTML = milkFiltered.length ? milkFiltered.map(r => {
+        const ev = evaluateMilk(r.grams, r.target, r.temp, r.wasteMl, r.foam);
+        const safeCap = `${r.branch} • ${r.barista} • ${r.drink} (${r.grams}g / ${r.temp}°C)`.replace(/'/g, "");
+        return `<tr class="hover:bg-[#fcfaf8]">
+          <td class="px-4 py-3 text-xs"><div class="font-semibold text-[#3e2723]">${r.date}</div><div class="text-[#795548]">${r.shift}</div></td>
+          <td class="px-4 py-3 font-semibold text-xs">${r.branch}</td>
+          <td class="px-4 py-3 text-xs">${r.barista}</td>
+          <td class="px-4 py-3 text-xs"><b>${r.drink}</b><div class="font-mono text-[#6d4c41]">${r.grams}g • ${r.temp}°C • ${r.foam}</div></td>
+          <td class="px-4 py-3">${badgeHTML(ev.level, ev.label)}<div class="text-[11px] text-[#795548] mt-0.5">${ev.totalWaste} ml fire</div></td>
+          <td class="px-4 py-3">${r.photo ? `<button onclick="openPhotoModal('${r.id}', 'milk', '${safeCap}')" class="text-xs font-bold text-amber-800 hover:underline">Fotoğrafı Gör</button>` : '<span class="text-xs text-gray-400">Yok</span>'}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-500">Kayıt bulunamadı.</td></tr>`;
+    }
+
+    function openPhotoModal(id, type, caption) {
+      const list = type === 'esp' ? state.espRecords : state.milkRecords;
+      const item = list.find(x => String(x.id) === String(id));
+      if (!item || !item.photo) return;
+      document.getElementById('modalImg').src = item.photo;
+      document.getElementById('modalCaption').textContent = caption;
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').classList.add('hidden');
+    }
+
+    // Init
+    renderRecentBaristas();
+    updateRecipeSummary();
+    onMilkDrinkChange();
+    previewEspressoStatus();
+  </script>
+</body>
+</html>
