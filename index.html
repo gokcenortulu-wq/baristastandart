@@ -222,7 +222,34 @@
       color: var(--apricot);
     }
 
-    /* Reference Recipe Cards */
+    /* Single Bean Banner */
+    .bean-banner {
+      background: #EEF2FA;
+      border: 1.5px solid var(--french-blue);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bean-banner strong {
+      font-family: 'Oswald', sans-serif;
+      color: var(--french-blue);
+      letter-spacing: 0.04em;
+      font-size: 15px;
+      text-transform: uppercase;
+    }
+
+    .bean-banner span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Reference Recipe Cards (Double / Single) */
     .recipe-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -252,11 +279,12 @@
     .recipe-card.selected {
       background: #EEF2FA;
       border-color: var(--french-blue);
+      box-shadow: 0 4px 12px rgba(53, 88, 162, 0.12);
     }
 
     .recipe-title {
       font-family: 'Oswald', sans-serif;
-      font-size: 15px;
+      font-size: 16px;
       color: var(--french-blue);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -338,6 +366,7 @@
 
     input[type="number"],
     input[type="text"],
+    input[type="password"],
     select,
     textarea {
       font-family: inherit;
@@ -426,6 +455,7 @@
       padding: 6px 10px;
       font-size: 11px;
       border-radius: 8px;
+      cursor: pointer;
     }
 
     .btn-accent {
@@ -504,6 +534,30 @@
       border-radius: 999px;
     }
 
+    .login-box {
+      max-width: 360px;
+      margin: 24px auto;
+      text-align: center;
+      background: var(--vanilla-light);
+      border: 1.5px solid var(--butter-yellow);
+      border-radius: 16px;
+      padding: 24px 20px;
+    }
+
+    .login-box h3 {
+      font-family: 'Oswald', sans-serif;
+      color: var(--french-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .login-box p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
@@ -550,7 +604,7 @@
       <button class="tab-btn active" data-tab="milk">Süt &amp; Krema</button>
       <button class="tab-btn" data-tab="espresso">Espresso</button>
       <button class="tab-btn" data-tab="history">Kayıtlar</button>
-      <button class="tab-btn" data-tab="admin">Admin (HQ)</button>
+      <button class="tab-btn" data-tab="admin">🔒 Admin (HQ)</button>
     </div>
 
     <!-- 1) MILK & FOAM CALIBRATION (ONLY LATTE, NO SIZE, 5% WASTE WARNING) -->
@@ -613,7 +667,7 @@
       </div>
     </section>
 
-    <!-- 2) ESPRESSO CALIBRATION WITH REFERENCE RECIPES -->
+    <!-- 2) ESPRESSO CALIBRATION (SINGLE BEAN, DOUBLE & SINGLE SHOT, PHOTO UPLOAD) -->
     <section class="tab-panel" id="tab-espresso">
       <div class="card">
         <div class="card-header">
@@ -621,16 +675,21 @@
           <div class="card-note">L'Art du Café</div>
         </div>
 
+        <div class="bean-banner">
+          <strong id="activeBeanName">Léone Signature Espresso Blend</strong>
+          <span>Tek Çeşit Espresso Çekirdeği</span>
+        </div>
+
         <div style="font-size:12px; font-weight:700; color:var(--french-blue); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">
-          Referans Reçeteler (Seçmek için tıkla)
+          Shot Tipi Seç (Double / Single)
         </div>
         <div class="recipe-grid" id="referenceRecipeGrid"></div>
 
         <form id="espressoForm">
           <div class="form-grid">
             <div class="field full">
-              <label for="espRecipeName">Seçili Reçete</label>
-              <input type="text" id="espRecipeName" readonly />
+              <label for="espShotType">Seçili Kalibrasyon</label>
+              <input type="text" id="espShotType" readonly />
             </div>
 
             <div class="field">
@@ -659,8 +718,18 @@
 
             <div class="field full">
               <label for="espNotes">Tadım Notları</label>
-              <textarea id="espNotes" rows="2" placeholder="Asidite, gövde, denge..."></textarea>
+              <textarea id="espNotes" rows="2" placeholder="Asidite, gövde, krema, denge..."></textarea>
             </div>
+          </div>
+
+          <div class="ai-box">
+            <div style="font-size:13px; color:var(--french-blue); font-weight:600;">
+              Tartı / shot fotoğrafı yükle &amp; AI ile oku
+            </div>
+            <label for="espPhoto" class="btn btn-accent">Espresso Fotoğrafı Yükle</label>
+            <input type="file" id="espPhoto" accept="image/*" />
+            <img id="espPreview" class="preview-img" alt="Espresso Önizleme" />
+            <div id="espAiResult" class="alert info"></div>
           </div>
 
           <button type="submit" class="btn btn-primary">Espresso Kaydını Ekle</button>
@@ -679,79 +748,129 @@
       </div>
     </section>
 
-    <!-- 4) ADMIN (HQ) PANEL -->
+    <!-- 4) ADMIN (HQ) PANEL WITH PASSWORD LOCK -->
     <section class="tab-panel" id="tab-admin">
       <div class="card">
         <div class="card-header">
           <div class="card-title">Admin (HQ) Yönetim Paneli</div>
-          <div class="card-note">Merkez Kontrol</div>
+          <div class="card-note">Şifre Korumalı</div>
         </div>
 
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-value" id="statTotal">0</div>
-            <div class="stat-label">Toplam Kayıt</div>
+        <!-- Lock Screen -->
+        <div id="adminLockScreen" class="login-box">
+          <h3>🔒 Merkez Yönetici Girişi</h3>
+          <p>Devam etmek için Admin şifresini girin.</p>
+          <div class="field" style="text-align:left;">
+            <label for="adminPasswordInput">Şifre</label>
+            <input type="password" id="adminPasswordInput" placeholder="Şifreyi girin..." />
           </div>
-          <div class="stat-box">
-            <div class="stat-value ok" id="statOk">0</div>
-            <div class="stat-label">Standart İçi</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value warn" id="statWarn">0</div>
-            <div class="stat-label">Uyarı / Fire &gt; %5</div>
-          </div>
+          <div id="adminLoginError" class="alert danger"></div>
+          <button type="button" class="btn btn-primary" id="adminLoginBtn">Giriş Yap</button>
         </div>
 
-        <!-- Reference Recipe Editor -->
-        <div class="admin-section-box">
-          <div class="admin-section-title">Espresso Referans Reçete Güncelle</div>
-          <div class="form-grid">
-            <div class="field full">
-              <label for="adminRecipeSelect">Düzenlenecek Reçete</label>
-              <select id="adminRecipeSelect"></select>
+        <!-- Unlocked Content -->
+        <div id="adminContent" style="display:none;">
+          <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+            <button type="button" class="btn-danger-outline" id="adminLogoutBtn">Çıkış Yap (Kilitle)</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-value" id="statTotal">0</div>
+              <div class="stat-label">Toplam Kayıt</div>
             </div>
-            <div class="field">
-              <label for="adminDose">Hedef Doz (g)</label>
-              <input type="number" step="0.1" id="adminDose" />
+            <div class="stat-box">
+              <div class="stat-value ok" id="statOk">0</div>
+              <div class="stat-label">Standart İçi</div>
             </div>
-            <div class="field">
-              <label for="adminYield">Hedef Çıktı (g)</label>
-              <input type="number" step="0.1" id="adminYield" />
-            </div>
-            <div class="field">
-              <label for="adminTimeMin">Min Süre (sn)</label>
-              <input type="number" step="1" id="adminTimeMin" />
-            </div>
-            <div class="field">
-              <label for="adminTimeMax">Max Süre (sn)</label>
-              <input type="number" step="1" id="adminTimeMax" />
-            </div>
-            <div class="field full">
-              <label for="adminRecipeNote">Reçete Notu</label>
-              <input type="text" id="adminRecipeNote" placeholder="Tadım profili..." />
+            <div class="stat-box">
+              <div class="stat-value warn" id="statWarn">0</div>
+              <div class="stat-label">Uyarı / Fire &gt; %5</div>
             </div>
           </div>
-          <button type="button" class="btn btn-primary" id="saveRecipeBtn" style="margin-top:12px;">
-            Referans Reçeteyi Kaydet
-          </button>
-        </div>
 
-        <!-- Branch Filter & Export -->
-        <div class="admin-toolbar">
-          <select class="branch-select" id="adminBranchFilter">
-            <option value="ALL">Tüm Şubeler</option>
-            <option value="Alsancak">Alsancak</option>
-            <option value="Hilltown">Hilltown</option>
-            <option value="Bayraklı">Bayraklı</option>
-            <option value="Urla">Urla</option>
-          </select>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-secondary" id="exportCsvBtn">CSV İndir</button>
-            <button type="button" class="btn-danger-outline" id="clearAllBtn">Tümünü Temizle</button>
+          <!-- Single Bean Name Setting -->
+          <div class="admin-section-box">
+            <div class="admin-section-title">Espresso Çekirdek Adı (Tek Çeşit)</div>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="adminBeanName">Aktif Çekirdek Adı</label>
+                <input type="text" id="adminBeanName" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="saveBeanBtn" style="margin-top:10px;">
+              Çekirdek Adını Güncelle
+            </button>
           </div>
-        </div>
 
-        <div id="adminRecordsList"></div>
+          <!-- Reference Recipe Editor (Double / Single Shot) -->
+          <div class="admin-section-box">
+            <div class="admin-section-title">Double &amp; Single Shot Referans Reçete Güncelle</div>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="adminShotSelect">Düzenlenecek Shot Tipi</label>
+                <select id="adminShotSelect">
+                  <option value="double">Double Shot</option>
+                  <option value="single">Single Shot</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="adminDose">Hedef Doz (g)</label>
+                <input type="number" step="0.1" id="adminDose" />
+              </div>
+              <div class="field">
+                <label for="adminYield">Hedef Çıktı (g)</label>
+                <input type="number" step="0.1" id="adminYield" />
+              </div>
+              <div class="field">
+                <label for="adminTimeMin">Min Süre (sn)</label>
+                <input type="number" step="1" id="adminTimeMin" />
+              </div>
+              <div class="field">
+                <label for="adminTimeMax">Max Süre (sn)</label>
+                <input type="number" step="1" id="adminTimeMax" />
+              </div>
+              <div class="field full">
+                <label for="adminRecipeNote">Reçete Notu</label>
+                <input type="text" id="adminRecipeNote" placeholder="Tadım profili..." />
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="saveRecipeBtn" style="margin-top:12px;">
+              Referans Reçeteyi Kaydet
+            </button>
+          </div>
+
+          <!-- Change Password -->
+          <div class="admin-section-box">
+            <div class="admin-section-title">Admin Şifresini Değiştir</div>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="adminNewPassword">Yeni Şifre (en az 4 karakter)</label>
+                <input type="password" id="adminNewPassword" placeholder="Yeni şifre..." />
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="changePwdBtn" style="margin-top:10px;">
+              Şifreyi Güncelle
+            </button>
+          </div>
+
+          <!-- Branch Filter & Export -->
+          <div class="admin-toolbar">
+            <select class="branch-select" id="adminBranchFilter">
+              <option value="ALL">Tüm Şubeler</option>
+              <option value="Alsancak">Alsancak</option>
+              <option value="Hilltown">Hilltown</option>
+              <option value="Bayraklı">Bayraklı</option>
+              <option value="Urla">Urla</option>
+            </select>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-secondary" id="exportCsvBtn">CSV İndir</button>
+              <button type="button" class="btn-danger-outline" id="clearAllBtn">Tümünü Temizle</button>
+            </div>
+          </div>
+
+          <div id="adminRecordsList"></div>
+        </div>
       </div>
     </section>
 
@@ -761,24 +880,37 @@
   </main>
 
   <script>
-    const DEFAULT_RECIPES = [
-      { id: 'house', name: 'House Blend Espresso', dose: 18.0, yield: 36.0, timeMin: 26, timeMax: 30, note: 'Dengeli, fındık & kakao' },
-      { id: 'decaf', name: 'Decaf Espresso', dose: 18.5, yield: 38.0, timeMin: 25, timeMax: 29, note: 'Tatlı, düşük asidite' }
+    // Default Config
+    const DEFAULT_BEAN = 'Léone Signature Espresso Blend';
+    const DEFAULT_ADMIN_PWD = 'leone2011';
+    const DEFAULT_SHOTS = [
+      { id: 'double', name: 'Double Shot', dose: 18.0, yield: 36.0, timeMin: 26, timeMax: 30, note: 'Dengeli, tatlı, yoğun gövde' },
+      { id: 'single', name: 'Single Shot', dose: 9.0, yield: 18.0, timeMin: 24, timeMax: 28, note: 'Temiz, yumuşak içim' }
     ];
 
-    function getRecipes() {
+    function getBeanName() {
+      return localStorage.getItem('leone_bean_name') || DEFAULT_BEAN;
+    }
+
+    function getAdminPassword() {
+      return localStorage.getItem('leone_admin_pwd') || DEFAULT_ADMIN_PWD;
+    }
+
+    function getShots() {
       try {
-        const saved = JSON.parse(localStorage.getItem('leone_espresso_recipes'));
-        if (Array.isArray(saved) && saved.length > 0) return saved;
+        const saved = JSON.parse(localStorage.getItem('leone_espresso_shots'));
+        if (Array.isArray(saved) && saved.length === 2) return saved;
       } catch {}
-      return DEFAULT_RECIPES;
+      return DEFAULT_SHOTS;
     }
 
-    function saveRecipes(list) {
-      localStorage.setItem('leone_espresso_recipes', JSON.stringify(list));
+    function saveShots(list) {
+      localStorage.setItem('leone_espresso_shots', JSON.stringify(list));
     }
 
-    let selectedRecipeId = getRecipes()[0].id;
+    let selectedShotId = 'double';
+    let isAdminUnlocked = false;
+    let lastEspPhotoDataUrl = '';
 
     // Tabs
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -790,38 +922,39 @@
         btn.classList.add('active');
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'history') renderRecords();
-        if (btn.dataset.tab === 'espresso') renderReferenceRecipes();
-        if (btn.dataset.tab === 'admin') renderAdmin();
+        if (btn.dataset.tab === 'espresso') renderReferenceShots();
+        if (btn.dataset.tab === 'admin') updateAdminView();
       });
     });
 
-    // Reference Recipes
-    function renderReferenceRecipes() {
-      const recipes = getRecipes();
+    // Espresso Reference Shots (Double / Single)
+    function renderReferenceShots() {
+      document.getElementById('activeBeanName').textContent = getBeanName();
+      const shots = getShots();
       const grid = document.getElementById('referenceRecipeGrid');
-      const current = recipes.find(r => r.id === selectedRecipeId) || recipes[0];
-      selectedRecipeId = current.id;
-      document.getElementById('espRecipeName').value = current.name;
+      const current = shots.find(s => s.id === selectedShotId) || shots[0];
+      selectedShotId = current.id;
+      document.getElementById('espShotType').value = `${getBeanName()} · ${current.name}`;
 
-      grid.innerHTML = recipes.map(r => `
-        <div class="recipe-card ${r.id === selectedRecipeId ? 'selected' : ''}" data-id="${r.id}">
-          <div class="recipe-title">${r.name}</div>
-          <div class="recipe-specs">${r.dose}g → ${r.yield}g · ${r.timeMin}-${r.timeMax} sn</div>
-          <div class="recipe-sub">Oran 1:${(r.yield / r.dose).toFixed(2)} · ${r.note || ''}</div>
+      grid.innerHTML = shots.map(s => `
+        <div class="recipe-card ${s.id === selectedShotId ? 'selected' : ''}" data-id="${s.id}">
+          <div class="recipe-title">${s.name}</div>
+          <div class="recipe-specs">${s.dose}g → ${s.yield}g · ${s.timeMin}-${s.timeMax} sn</div>
+          <div class="recipe-sub">Oran 1:${(s.yield / s.dose).toFixed(2)} · ${s.note || ''}</div>
         </div>
       `).join('');
 
       grid.querySelectorAll('.recipe-card').forEach(card => {
         card.addEventListener('click', () => {
-          selectedRecipeId = card.dataset.id;
-          renderReferenceRecipes();
+          selectedShotId = card.dataset.id;
+          renderReferenceShots();
           evaluateEspressoRange();
         });
       });
     }
 
     function evaluateEspressoRange() {
-      const ref = getRecipes().find(r => r.id === selectedRecipeId) || getRecipes()[0];
+      const ref = getShots().find(s => s.id === selectedShotId) || getShots()[0];
       const dose = parseFloat(document.getElementById('espDose').value);
       const yld = parseFloat(document.getElementById('espYield').value);
       const time = parseFloat(document.getElementById('espTime').value);
@@ -839,11 +972,11 @@
 
       if (issues.length > 0) {
         warnEl.className = 'alert danger show';
-        warnEl.innerHTML = `<strong>⚠️ Referans Dışı:</strong> ${issues.join(' · ')}`;
+        warnEl.innerHTML = `<strong>⚠️ Referans Dışı (${ref.name}):</strong> ${issues.join(' · ')}`;
         return { ok: false };
       } else {
         warnEl.className = 'alert success show';
-        warnEl.innerHTML = `<strong>✅ Standart İçi:</strong> ${ref.name} reçetesine uygun (1:${(yld / dose).toFixed(2)}).`;
+        warnEl.innerHTML = `<strong>✅ Standart İçi (${ref.name}):</strong> Oran 1:${(yld / dose).toFixed(2)}.`;
         return { ok: true };
       }
     }
@@ -934,26 +1067,32 @@
     document.getElementById('espressoForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const check = evaluateEspressoRange();
+      const shot = getShots().find(s => s.id === selectedShotId) || getShots()[0];
       const record = {
         id: Date.now(),
         type: 'Espresso',
-        recipe: document.getElementById('espRecipeName').value,
+        shotType: shot.name,
+        bean: getBeanName(),
         branch: document.getElementById('branchSelect').value,
         barista: document.getElementById('espBarista').value.trim(),
         dose: document.getElementById('espDose').value,
         yield: document.getElementById('espYield').value,
         time: document.getElementById('espTime').value,
+        hasPhoto: Boolean(lastEspPhotoDataUrl),
         ok: check.ok,
         notes: document.getElementById('espNotes').value.trim(),
         date: new Date().toLocaleString('tr-TR')
       };
       saveRecord(record);
       e.target.reset();
-      renderReferenceRecipes();
+      lastEspPhotoDataUrl = '';
+      document.getElementById('espPreview').style.display = 'none';
+      document.getElementById('espAiResult').className = 'alert info';
       document.getElementById('espressoRangeWarning').className = 'alert';
+      renderReferenceShots();
       alert(check.ok
-        ? '✅ Espresso kalibrasyonu kaydedildi.'
-        : '⚠️ Espresso kaydı eklendi (referans aralık dışında).');
+        ? `✅ ${shot.name} kalibrasyonu kaydedildi.`
+        : `⚠️ ${shot.name} kaydı eklendi (referans aralık dışında).`);
     });
 
     function buildRecordHtml(r, showDelete) {
@@ -964,7 +1103,7 @@
 
       const detail = r.type.startsWith('Süt')
         ? `Latte · ${r.temp}°C · Toplam ${r.totalMilk}g · Kalan ${r.leftoverMilk}g (%${r.wastePct})`
-        : `${r.recipe || 'Espresso'} · ${r.dose}g → ${r.yield}g · ${r.time} sn`;
+        : `${r.shotType || 'Espresso'} · ${r.dose}g → ${r.yield}g · ${r.time} sn${r.hasPhoto ? ' · 📷' : ''}`;
 
       const delBtn = showDelete
         ? `<button type="button" class="btn-danger-outline" onclick="deleteRecord(${r.id})">Sil</button>`
@@ -996,15 +1135,54 @@
       if (!confirm('Bu kaydı silmek istediğine emin misin?')) return;
       const updated = getRecords().filter(r => r.id !== id);
       localStorage.setItem('leone_barista_records', JSON.stringify(updated));
-      renderAdmin();
+      renderAdminData();
     };
 
-    // Admin Panel
-    function renderAdmin() {
-      const recipes = getRecipes();
-      const sel = document.getElementById('adminRecipeSelect');
-      sel.innerHTML = recipes.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
-      loadAdminRecipeFields();
+    // Admin Login / Lock
+    function updateAdminView() {
+      document.getElementById('adminLockScreen').style.display = isAdminUnlocked ? 'none' : 'block';
+      document.getElementById('adminContent').style.display = isAdminUnlocked ? 'block' : 'none';
+      if (isAdminUnlocked) renderAdminData();
+    }
+
+    function attemptAdminLogin() {
+      const input = document.getElementById('adminPasswordInput').value;
+      const errEl = document.getElementById('adminLoginError');
+      if (input === getAdminPassword()) {
+        isAdminUnlocked = true;
+        errEl.className = 'alert danger';
+        document.getElementById('adminPasswordInput').value = '';
+        updateAdminView();
+      } else {
+        errEl.className = 'alert danger show';
+        errEl.textContent = '⚠️ Hatalı şifre. Lütfen tekrar deneyin.';
+      }
+    }
+
+    document.getElementById('adminLoginBtn').addEventListener('click', attemptAdminLogin);
+    document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') attemptAdminLogin();
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      isAdminUnlocked = false;
+      updateAdminView();
+    });
+
+    document.getElementById('changePwdBtn').addEventListener('click', () => {
+      const newPwd = document.getElementById('adminNewPassword').value.trim();
+      if (newPwd.length < 4) {
+        alert('Yeni şifre en az 4 karakter olmalıdır.');
+        return;
+      }
+      localStorage.setItem('leone_admin_pwd', newPwd);
+      document.getElementById('adminNewPassword').value = '';
+      alert('✅ Admin şifresi güncellendi.');
+    });
+
+    function renderAdminData() {
+      document.getElementById('adminBeanName').value = getBeanName();
+      loadAdminShotFields();
 
       const filter = document.getElementById('adminBranchFilter').value;
       const all = getRecords();
@@ -1023,10 +1201,9 @@
         : '<div style="color:var(--text-muted); font-size:14px;">Bu filtrede kayıt bulunmuyor.</div>';
     }
 
-    function loadAdminRecipeFields() {
-      const id = document.getElementById('adminRecipeSelect').value;
-      const ref = getRecipes().find(r => r.id === id);
-      if (!ref) return;
+    function loadAdminShotFields() {
+      const id = document.getElementById('adminShotSelect').value;
+      const ref = getShots().find(s => s.id === id) || getShots()[0];
       document.getElementById('adminDose').value = ref.dose;
       document.getElementById('adminYield').value = ref.yield;
       document.getElementById('adminTimeMin').value = ref.timeMin;
@@ -1034,31 +1211,39 @@
       document.getElementById('adminRecipeNote').value = ref.note || '';
     }
 
-    document.getElementById('adminRecipeSelect').addEventListener('change', loadAdminRecipeFields);
-    document.getElementById('adminBranchFilter').addEventListener('change', renderAdmin);
+    document.getElementById('adminShotSelect').addEventListener('change', loadAdminShotFields);
+    document.getElementById('adminBranchFilter').addEventListener('change', renderAdminData);
+
+    document.getElementById('saveBeanBtn').addEventListener('click', () => {
+      const name = document.getElementById('adminBeanName').value.trim();
+      if (!name) return alert('Çekirdek adı boş bırakılamaz.');
+      localStorage.setItem('leone_bean_name', name);
+      renderReferenceShots();
+      alert('✅ Çekirdek adı güncellendi.');
+    });
 
     document.getElementById('saveRecipeBtn').addEventListener('click', () => {
-      const id = document.getElementById('adminRecipeSelect').value;
-      const recipes = getRecipes().map(r => {
-        if (r.id !== id) return r;
+      const id = document.getElementById('adminShotSelect').value;
+      const shots = getShots().map(s => {
+        if (s.id !== id) return s;
         return {
-          ...r,
-          dose: parseFloat(document.getElementById('adminDose').value) || r.dose,
-          yield: parseFloat(document.getElementById('adminYield').value) || r.yield,
-          timeMin: parseInt(document.getElementById('adminTimeMin').value, 10) || r.timeMin,
-          timeMax: parseInt(document.getElementById('adminTimeMax').value, 10) || r.timeMax,
+          ...s,
+          dose: parseFloat(document.getElementById('adminDose').value) || s.dose,
+          yield: parseFloat(document.getElementById('adminYield').value) || s.yield,
+          timeMin: parseInt(document.getElementById('adminTimeMin').value, 10) || s.timeMin,
+          timeMax: parseInt(document.getElementById('adminTimeMax').value, 10) || s.timeMax,
           note: document.getElementById('adminRecipeNote').value.trim()
         };
       });
-      saveRecipes(recipes);
-      renderReferenceRecipes();
+      saveShots(shots);
+      renderReferenceShots();
       alert('✅ Referans reçete güncellendi.');
     });
 
     document.getElementById('clearAllBtn').addEventListener('click', () => {
       if (!confirm('Tüm kayıtları silmek istediğine emin misin? Bu işlem geri alınamaz.')) return;
       localStorage.removeItem('leone_barista_records');
-      renderAdmin();
+      renderAdminData();
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
@@ -1069,7 +1254,7 @@
         const isOk = typeof r.ok === 'boolean' ? r.ok : r.wasteOk !== false;
         const detail = r.type.startsWith('Süt')
           ? `Latte ${r.temp}C Toplam:${r.totalMilk}g Kalan:${r.leftoverMilk}g (%${r.wastePct})`
-          : `${r.recipe || 'Espresso'} ${r.dose}g->${r.yield}g ${r.time}sn`;
+          : `${r.shotType || 'Espresso'} ${r.dose}g->${r.yield}g ${r.time}sn`;
         return [r.date, r.branch, r.barista, r.type, isOk ? 'Uygun' : 'Uyarı', detail, (r.notes || '').replace(/,/g, ' ')];
       });
       const csv = [header, ...rows].map(row => row.map(v => `"${v}"`).join(',')).join('\n');
@@ -1082,21 +1267,16 @@
       URL.revokeObjectURL(url);
     });
 
-    // AI Photo Analysis via Netlify Function
-    document.getElementById('milkPhoto').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const preview = document.getElementById('milkPreview');
-      const aiResult = document.getElementById('milkAiResult');
-
+    // Shared AI Photo Analysis helper
+    async function analyzeImageWithAI(file, previewEl, resultEl, mode, onFill) {
       const reader = new FileReader();
       reader.onload = async () => {
-        preview.src = reader.result;
-        preview.style.display = 'inline-block';
+        previewEl.src = reader.result;
+        previewEl.style.display = 'inline-block';
+        if (mode === 'espresso') lastEspPhotoDataUrl = reader.result;
 
-        aiResult.className = 'alert info show';
-        aiResult.innerHTML = '⏳ Fotoğraf yapay zeka ile analiz ediliyor...';
+        resultEl.className = 'alert info show';
+        resultEl.innerHTML = '⏳ Fotoğraf yapay zeka ile analiz ediliyor...';
 
         try {
           const base64 = reader.result.split(',')[1];
@@ -1106,30 +1286,62 @@
             body: JSON.stringify({
               image: base64,
               mimeType: file.type || 'image/jpeg',
-              mode: 'milk'
+              mode
             })
           });
 
           if (!res.ok) throw new Error('Sunucu yanıtı: ' + res.status);
           const data = await res.json();
 
-          aiResult.className = 'alert success show';
-          aiResult.innerHTML = `<strong>🤖 AI Okuma:</strong> ${data.note || data.text || 'Analiz tamamlandı.'}`;
+          resultEl.className = 'alert success show';
+          resultEl.innerHTML = `<strong>🤖 AI Okuma:</strong> ${data.note || data.text || 'Analiz tamamlandı.'}`;
+          if (onFill) onFill(data);
+        } catch (err) {
+          resultEl.className = 'alert danger show';
+          resultEl.innerHTML = '⚠️ Otomatik AI okuma şu an kullanılamıyor (Netlify + GEMINI_API_KEY bağlantısı gerekli).';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
 
+    // Milk photo listener
+    document.getElementById('milkPhoto').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      analyzeImageWithAI(
+        file,
+        document.getElementById('milkPreview'),
+        document.getElementById('milkAiResult'),
+        'milk',
+        (data) => {
           if (data.temp) document.getElementById('milkTemp').value = data.temp;
           if (data.totalMilk) document.getElementById('totalMilk').value = data.totalMilk;
           if (data.leftoverMilk) document.getElementById('leftoverMilk').value = data.leftoverMilk;
           evaluateMilkWaste();
-        } catch (err) {
-          aiResult.className = 'alert danger show';
-          aiResult.innerHTML = '⚠️ Otomatik AI okuma şu an kullanılamıyor (Netlify + GEMINI_API_KEY bağlantısı gerekli).';
         }
-      };
-      reader.readAsDataURL(file);
+      );
+    });
+
+    // Espresso photo listener
+    document.getElementById('espPhoto').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      analyzeImageWithAI(
+        file,
+        document.getElementById('espPreview'),
+        document.getElementById('espAiResult'),
+        'espresso',
+        (data) => {
+          if (data.dose) document.getElementById('espDose').value = data.dose;
+          if (data.yield) document.getElementById('espYield').value = data.yield;
+          if (data.time) document.getElementById('espTime').value = data.time;
+          evaluateEspressoRange();
+        }
+      );
     });
 
     // Init
-    renderReferenceRecipes();
+    renderReferenceShots();
   </script>
 </body>
 </html>
