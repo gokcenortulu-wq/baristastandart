@@ -506,8 +506,32 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
+    }
+
+    .record-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .record-thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+
+    .record-thumb:hover {
+      transform: scale(1.06);
+      border-color: var(--french-blue);
     }
 
     .record-meta { font-size: 12px; color: var(--text-muted); }
@@ -955,6 +979,25 @@
     let selectedShotId = 'double';
     let isAdminUnlocked = false;
     let lastEspPhotoDataUrl = '';
+    let lastMilkPhotoDataUrl = '';
+
+    // Compress image to fit nicely inside Firestore 1MB document limit
+    function compressImage(dataUrl, maxWidth = 720, quality = 0.65) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
 
     // Tabs
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -1065,7 +1108,11 @@
       record.createdAt = Date.now();
       const local = getLocalRecords();
       local.unshift(record);
-      localStorage.setItem('leone_barista_records', JSON.stringify(local));
+      try {
+        localStorage.setItem('leone_barista_records', JSON.stringify(local));
+      } catch (e) {
+        console.warn('LocalStorage dolu olabilir:', e);
+      }
 
       if (db) {
         try { await addDoc(collection(db, "calibrations"), record); }
@@ -1086,12 +1133,15 @@
         totalMilk: document.getElementById('totalMilk').value,
         leftoverMilk: document.getElementById('leftoverMilk').value,
         wastePct: waste.pct.toFixed(1),
+        photo: lastMilkPhotoDataUrl || '',
+        hasPhoto: Boolean(lastMilkPhotoDataUrl),
         ok: waste.ok,
         notes: document.getElementById('milkNotes').value.trim(),
         date: new Date().toLocaleString('tr-TR')
       };
       await saveRecord(record);
       e.target.reset();
+      lastMilkPhotoDataUrl = '';
       document.getElementById('milkDrink').value = 'Latte';
       wasteWarning.className = 'alert';
       document.getElementById('milkPreview').style.display = 'none';
@@ -1116,6 +1166,7 @@
         dose: document.getElementById('espDose').value,
         yield: document.getElementById('espYield').value,
         time: document.getElementById('espTime').value,
+        photo: lastEspPhotoDataUrl || '',
         hasPhoto: Boolean(lastEspPhotoDataUrl),
         ok: check.ok,
         notes: document.getElementById('espNotes').value.trim(),
@@ -1141,7 +1192,11 @@
 
       const detail = r.type.startsWith('Süt')
         ? `Latte · ${r.temp}°C · Toplam ${r.totalMilk}g · Kalan ${r.leftoverMilk}g (%${r.wastePct})`
-        : `${r.shotType || 'Espresso'} · ${r.dose}g → ${r.yield}g · ${r.time} sn${r.hasPhoto ? ' · 📷' : ''}`;
+        : `${r.shotType || 'Espresso'} · ${r.dose}g → ${r.yield}g · ${r.time} sn`;
+
+      const photoHtml = r.photo
+        ? `<img src="${r.photo}" alt="Kalibrasyon fotoğrafı" class="record-thumb" title="Büyütmek için tıkla" onclick="window.openPhotoModal(this.src)" />`
+        : '';
 
       const delKey = r.docId ? `'${r.docId}', true` : `${r.id}, false`;
       const delBtn = showDelete
@@ -1150,10 +1205,13 @@
 
       return `
         <div class="record-item">
-          <div>
-            <div class="record-meta">${r.branch} · ${r.barista} · ${r.date}</div>
-            <div class="record-vals">${detail}</div>
-            ${r.notes ? `<div class="record-meta" style="margin-top:4px;">${r.notes}</div>` : ''}
+          <div class="record-main">
+            ${photoHtml}
+            <div>
+              <div class="record-meta">${r.branch} · ${r.barista} · ${r.date}</div>
+              <div class="record-vals">${detail}</div>
+              ${r.notes ? `<div class="record-meta" style="margin-top:4px;">${r.notes}</div>` : ''}
+            </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             ${pill}
@@ -1161,6 +1219,21 @@
           </div>
         </div>`;
     }
+
+    // Simple Lightbox Modal for Photos
+    window.openPhotoModal = function(src) {
+      let overlay = document.getElementById('photoModalOverlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'photoModalOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px;cursor:zoom-out;';
+        overlay.innerHTML = '<img id="photoModalImg" style="max-width:95%;max-height:90vh;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,0.4);" />';
+        overlay.addEventListener('click', () => overlay.style.display = 'none');
+        document.body.appendChild(overlay);
+      }
+      document.getElementById('photoModalImg').src = src;
+      overlay.style.display = 'flex';
+    };
 
     function renderRecords() {
       const container = document.getElementById('recordsList');
@@ -1324,25 +1397,28 @@
       URL.revokeObjectURL(url);
     });
 
-    // AI Photo Analysis (supports both Camera and Gallery inputs)
+    // AI Photo Analysis (compresses + stores photo for History & Admin)
     async function analyzeImageWithAI(file, previewEl, resultEl, mode, onFill) {
       const reader = new FileReader();
       reader.onload = async () => {
-        previewEl.src = reader.result;
+        const compressed = await compressImage(reader.result);
+        previewEl.src = compressed;
         previewEl.style.display = 'inline-block';
-        if (mode === 'espresso') lastEspPhotoDataUrl = reader.result;
+
+        if (mode === 'espresso') lastEspPhotoDataUrl = compressed;
+        if (mode === 'milk') lastMilkPhotoDataUrl = compressed;
 
         resultEl.className = 'alert info show';
         resultEl.innerHTML = '⏳ Fotoğraf yapay zeka ile analiz ediliyor...';
 
         try {
-          const base64 = reader.result.split(',')[1];
+          const base64 = compressed.split(',')[1];
           const res = await fetch('/.netlify/functions/analyze', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               image: base64,
-              mimeType: file.type || 'image/jpeg',
+              mimeType: 'image/jpeg',
               mode
             })
           });
@@ -1396,7 +1472,6 @@
       evaluateEspressoRange();
     };
 
-    // Bind both Camera & Gallery for Milk and Espresso
     bindPhotoInput('milkCamera', 'milkPreview', 'milkAiResult', 'milk', fillMilk);
     bindPhotoInput('milkPhoto', 'milkPreview', 'milkAiResult', 'milk', fillMilk);
     bindPhotoInput('espCamera', 'espPreview', 'espAiResult', 'espresso', fillEspresso);
