@@ -1,9 +1,3 @@
-const MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.5-flash",
-  "gemini-3.0-flash"
-];
-
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
     return {
@@ -42,9 +36,33 @@ export async function handler(event) {
         : `Bu bir süt & krema kalibrasyon fotoğrafıdır (tartı veya termometre). Görselde okuyabiliyorsan SADECE şu JSON formatında yanıt ver:
 {"temp": sayı veya null, "totalMilk": sayı veya null, "leftoverMilk": sayı veya null, "note": "kısa Türkçe gözlem"}`;
 
+    // 1. Önce API anahtarının erişebildiği güncel generateContent destekli modelleri çek
+    let modelsToTry = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const available = (listData.models || [])
+          .filter(
+            (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes("generateContent") &&
+              m.name.includes("flash")
+          )
+          .map((m) => m.name.replace("models/", ""));
+
+        if (available.length > 0) {
+          // Önce lite/flash güncel modelleri dene
+          modelsToTry = [...new Set([...modelsToTry.filter((x) => available.includes(x)), ...available])].slice(0, 5);
+        }
+      }
+    } catch {}
+
     let lastError = "Gemini API yoğun, yanıt alınamadı.";
 
-    for (const model of MODELS) {
+    for (const model of modelsToTry) {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -90,7 +108,6 @@ export async function handler(event) {
 
       lastError = data?.error?.message || lastError;
 
-      // Sadece yoğunluk / geçici hata (429, 503, 500) veya model bulunamadı (404) durumunda sıradaki modele geç
       if (![404, 429, 500, 503].includes(response.status)) {
         return {
           statusCode: response.status,
