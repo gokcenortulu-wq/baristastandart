@@ -397,6 +397,14 @@
 
     .ai-box input[type="file"] { display: none; }
 
+    .ai-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
     .btn {
       font-family: 'Oswald', sans-serif;
       font-size: 15px;
@@ -441,7 +449,17 @@
       background: var(--apricot);
       color: var(--white);
       display: inline-block;
-      margin-top: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    .btn-outline-blue {
+      background: var(--white);
+      color: var(--french-blue);
+      border: 1.5px solid var(--french-blue);
+      display: inline-block;
+      padding: 10px 14px;
+      font-size: 13px;
     }
 
     .preview-img {
@@ -629,8 +647,13 @@
             <div style="font-size:13px; color:var(--french-blue); font-weight:600;">
               Tartı veya termometre fotoğrafından otomatik okuma
             </div>
-            <label for="milkPhoto" class="btn btn-accent">Fotoğraf Yükle &amp; AI ile Oku</label>
-            <input type="file" id="milkPhoto" accept="image/*" />
+            <div class="ai-actions">
+              <label for="milkCamera" class="btn btn-accent">📷 Kamera ile Çek</label>
+              <input type="file" id="milkCamera" accept="image/*" capture="environment" />
+
+              <label for="milkPhoto" class="btn btn-outline-blue">🖼️ Galeriden Seç</label>
+              <input type="file" id="milkPhoto" accept="image/*" />
+            </div>
             <img id="milkPreview" class="preview-img" alt="Önizleme" />
             <div id="milkAiResult" class="alert info"></div>
           </div>
@@ -640,7 +663,7 @@
       </div>
     </section>
 
-    <!-- 2) ESPRESSO (SINGLE BEAN, DOUBLE & SINGLE SHOT, PHOTO UPLOAD) -->
+    <!-- 2) ESPRESSO (SINGLE BEAN, DOUBLE & SINGLE SHOT, CAMERA + GALLERY) -->
     <section class="tab-panel" id="tab-espresso">
       <div class="card">
         <div class="card-header">
@@ -697,10 +720,15 @@
 
           <div class="ai-box">
             <div style="font-size:13px; color:var(--french-blue); font-weight:600;">
-              Tartı / shot fotoğrafı yükle &amp; AI ile oku
+              Tartı / shot fotoğrafından otomatik okuma
             </div>
-            <label for="espPhoto" class="btn btn-accent">Espresso Fotoğrafı Yükle</label>
-            <input type="file" id="espPhoto" accept="image/*" />
+            <div class="ai-actions">
+              <label for="espCamera" class="btn btn-accent">📷 Kamera ile Çek</label>
+              <input type="file" id="espCamera" accept="image/*" capture="environment" />
+
+              <label for="espPhoto" class="btn btn-outline-blue">🖼️ Galeriden Seç</label>
+              <input type="file" id="espPhoto" accept="image/*" />
+            </div>
             <img id="espPreview" class="preview-img" alt="Espresso Önizleme" />
             <div id="espAiResult" class="alert info"></div>
           </div>
@@ -880,7 +908,6 @@
       syncStatusEl.textContent = text;
     }
 
-    // Local Storage helpers
     function getBeanName() { return localStorage.getItem('leone_bean_name') || DEFAULT_BEAN; }
     function getAdminPassword() { return localStorage.getItem('leone_admin_pwd') || DEFAULT_ADMIN_PWD; }
     function getShots() {
@@ -897,12 +924,10 @@
     }
     function getActiveRecords() { return useCloud ? cloudRecords : getLocalRecords(); }
 
-    // Init Firebase Firestore
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
 
-      // Listen to live calibrations
       const q = query(collection(db, "calibrations"), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
         useCloud = true;
@@ -910,12 +935,11 @@
         setOnlineBadge(true, '🟢 Canlı Senkronize (Firebase)');
         if (document.getElementById('tab-history').classList.contains('active')) renderRecords();
         if (isAdminUnlocked && document.getElementById('tab-admin').classList.contains('active')) renderAdminData();
-      }, (err) => {
+      }, () => {
         useCloud = false;
         setOnlineBadge(false, 'Çevrimdışı / Yerel Mod');
       });
 
-      // Listen to shared config (bean & shots)
       onSnapshot(doc(db, "settings", "espresso"), (snap) => {
         if (snap.exists()) {
           const data = snap.data();
@@ -1037,7 +1061,6 @@
     totalMilkInput.addEventListener('input', evaluateMilkWaste);
     leftoverMilkInput.addEventListener('input', evaluateMilkWaste);
 
-    // Save record (Cloud + Local backup)
     async function saveRecord(record) {
       record.createdAt = Date.now();
       const local = getLocalRecords();
@@ -1045,11 +1068,8 @@
       localStorage.setItem('leone_barista_records', JSON.stringify(local));
 
       if (db) {
-        try {
-          await addDoc(collection(db, "calibrations"), record);
-        } catch (err) {
-          console.warn('Firestore yazma hatası:', err);
-        }
+        try { await addDoc(collection(db, "calibrations"), record); }
+        catch (err) { console.warn('Firestore yazma hatası:', err); }
       }
     }
 
@@ -1304,7 +1324,7 @@
       URL.revokeObjectURL(url);
     });
 
-    // AI Photo Analysis
+    // AI Photo Analysis (supports both Camera and Gallery inputs)
     async function analyzeImageWithAI(file, previewEl, resultEl, mode, onFill) {
       const reader = new FileReader();
       reader.onload = async () => {
@@ -1327,53 +1347,60 @@
             })
           });
 
-          if (!res.ok) throw new Error('Sunucu yanıtı: ' + res.status);
-          const data = await res.json();
+          const rawText = await res.text();
+          let data = {};
+          try { data = JSON.parse(rawText); } catch {}
+
+          if (!res.ok) {
+            throw new Error(data.error || data.message || `Sunucu yanıtı: ${res.status}`);
+          }
 
           resultEl.className = 'alert success show';
           resultEl.innerHTML = `<strong>🤖 AI Okuma:</strong> ${data.note || data.text || 'Analiz tamamlandı.'}`;
           if (onFill) onFill(data);
         } catch (err) {
           resultEl.className = 'alert danger show';
-          resultEl.innerHTML = '⚠️ Otomatik AI okuma şu an kullanılamıyor (Netlify + GEMINI_API_KEY bağlantısı gerekli).';
+          resultEl.innerHTML = `⚠️ Otomatik AI okuma başarısız: ${err.message || 'Netlify + GEMINI_API_KEY bağlantısı gerekli.'}`;
         }
       };
       reader.readAsDataURL(file);
     }
 
-    document.getElementById('milkPhoto').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      analyzeImageWithAI(
-        file,
-        document.getElementById('milkPreview'),
-        document.getElementById('milkAiResult'),
-        'milk',
-        (data) => {
-          if (data.temp) document.getElementById('milkTemp').value = data.temp;
-          if (data.totalMilk) document.getElementById('totalMilk').value = data.totalMilk;
-          if (data.leftoverMilk) document.getElementById('leftoverMilk').value = data.leftoverMilk;
-          evaluateMilkWaste();
-        }
-      );
-    });
+    function bindPhotoInput(inputId, previewId, resultId, mode, onFill) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        analyzeImageWithAI(
+          file,
+          document.getElementById(previewId),
+          document.getElementById(resultId),
+          mode,
+          onFill
+        );
+      });
+    }
 
-    document.getElementById('espPhoto').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      analyzeImageWithAI(
-        file,
-        document.getElementById('espPreview'),
-        document.getElementById('espAiResult'),
-        'espresso',
-        (data) => {
-          if (data.dose) document.getElementById('espDose').value = data.dose;
-          if (data.yield) document.getElementById('espYield').value = data.yield;
-          if (data.time) document.getElementById('espTime').value = data.time;
-          evaluateEspressoRange();
-        }
-      );
-    });
+    const fillMilk = (data) => {
+      if (data.temp) document.getElementById('milkTemp').value = data.temp;
+      if (data.totalMilk) document.getElementById('totalMilk').value = data.totalMilk;
+      if (data.leftoverMilk) document.getElementById('leftoverMilk').value = data.leftoverMilk;
+      evaluateMilkWaste();
+    };
+
+    const fillEspresso = (data) => {
+      if (data.dose) document.getElementById('espDose').value = data.dose;
+      if (data.yield) document.getElementById('espYield').value = data.yield;
+      if (data.time) document.getElementById('espTime').value = data.time;
+      evaluateEspressoRange();
+    };
+
+    // Bind both Camera & Gallery for Milk and Espresso
+    bindPhotoInput('milkCamera', 'milkPreview', 'milkAiResult', 'milk', fillMilk);
+    bindPhotoInput('milkPhoto', 'milkPreview', 'milkAiResult', 'milk', fillMilk);
+    bindPhotoInput('espCamera', 'espPreview', 'espAiResult', 'espresso', fillEspresso);
+    bindPhotoInput('espPhoto', 'espPreview', 'espAiResult', 'espresso', fillEspresso);
 
     renderReferenceShots();
   </script>
