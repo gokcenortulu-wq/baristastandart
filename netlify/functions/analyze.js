@@ -1,3 +1,9 @@
+const MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.0-flash"
+];
+
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
     return {
@@ -27,7 +33,6 @@ export async function handler(event) {
       };
     }
 
-    // Eğer data:image/...;base64, ön eki varsa temizle
     const base64Data = rawImage.includes(",") ? rawImage.split(",")[1] : rawImage;
 
     const prompt =
@@ -37,57 +42,66 @@ export async function handler(event) {
         : `Bu bir süt & krema kalibrasyon fotoğrafıdır (tartı veya termometre). Görselde okuyabiliyorsan SADECE şu JSON formatında yanıt ver:
 {"temp": sayı veya null, "totalMilk": sayı veya null, "leftoverMilk": sayı veya null, "note": "kısa Türkçe gözlem"}`;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: base64Data,
+    let lastError = "Gemini API yoğun, yanıt alınamadı.";
+
+    for (const model of MODELS) {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  {
+                    inline_data: {
+                      mime_type: mimeType,
+                      data: base64Data,
+                    },
                   },
-                },
-              ],
+                ],
+              },
+            ],
+            generationConfig: {
+              response_mime_type: "application/json",
             },
-          ],
-          generationConfig: {
-            response_mime_type: "application/json",
-          },
-        }),
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        let parsed = {};
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = { note: text };
+        }
+        return {
+          statusCode: 200,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...parsed, model }),
+        };
       }
-    );
 
-    const data = await response.json();
+      lastError = data?.error?.message || lastError;
 
-    if (!response.ok) {
-      return {
-        statusCode: response.status,
-        body: JSON.stringify({
-          error: data?.error?.message || "Gemini API hatası",
-        }),
-      };
-    }
-
-    const text =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-
-    let parsed = {};
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      parsed = { note: text };
+      // Sadece yoğunluk / geçici hata (429, 503, 500) veya model bulunamadı (404) durumunda sıradaki modele geç
+      if (![404, 429, 500, 503].includes(response.status)) {
+        return {
+          statusCode: response.status,
+          body: JSON.stringify({ error: lastError }),
+        };
+      }
     }
 
     return {
-      statusCode: 200,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parsed),
+      statusCode: 503,
+      body: JSON.stringify({ error: lastError }),
     };
   } catch (err) {
     return {
