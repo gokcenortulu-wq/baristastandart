@@ -41,7 +41,6 @@
       padding-bottom: 56px;
     }
 
-    /* Header */
     .brand-header {
       background: var(--white);
       border-bottom: 3px solid var(--french-blue);
@@ -106,7 +105,12 @@
       border: 1px solid var(--border);
     }
 
-    /* Container */
+    .badge.online {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
     .container {
       max-width: 820px;
       margin: 22px auto 0;
@@ -147,7 +151,6 @@
       cursor: pointer;
     }
 
-    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -156,9 +159,7 @@
     }
 
     @media (max-width: 560px) {
-      .tabs {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .tabs { grid-template-columns: repeat(2, 1fr); }
     }
 
     .tab-btn {
@@ -187,7 +188,6 @@
       border-color: var(--apricot);
     }
 
-    /* Cards */
     .card {
       background: var(--white);
       border: 1px solid var(--border);
@@ -222,7 +222,6 @@
       color: var(--apricot);
     }
 
-    /* Single Bean Banner */
     .bean-banner {
       background: #EEF2FA;
       border: 1.5px solid var(--french-blue);
@@ -244,12 +243,8 @@
       text-transform: uppercase;
     }
 
-    .bean-banner span {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+    .bean-banner span { font-size: 12px; color: var(--text-muted); }
 
-    /* Reference Recipe Cards (Double / Single) */
     .recipe-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -271,10 +266,7 @@
       transition: transform 0.15s, border-color 0.15s;
     }
 
-    .recipe-card:hover {
-      border-color: var(--french-blue);
-      transform: translateY(-1px);
-    }
+    .recipe-card:hover { border-color: var(--french-blue); transform: translateY(-1px); }
 
     .recipe-card.selected {
       background: #EEF2FA;
@@ -290,20 +282,9 @@
       letter-spacing: 0.04em;
     }
 
-    .recipe-specs {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      margin-top: 4px;
-    }
+    .recipe-specs { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 4px; }
+    .recipe-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
 
-    .recipe-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    /* Stats Grid */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -342,7 +323,6 @@
       letter-spacing: 0.04em;
     }
 
-    /* Form Elements */
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -406,7 +386,6 @@
     .alert.success { background: var(--success-bg); border: 1.5px solid var(--success); color: #115232; }
     .alert.info { background: #EEF2FA; border: 1.5px solid var(--french-blue); color: var(--french-blue-dark); }
 
-    /* AI Box */
     .ai-box {
       background: var(--vanilla-light);
       border: 2px dashed var(--french-blue);
@@ -552,11 +531,7 @@
       margin-bottom: 8px;
     }
 
-    .login-box p {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
+    .login-box p { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
@@ -583,12 +558,11 @@
     <div class="logo-script">Fondée en 2011 · BaristaStandart</div>
     <div class="status-bar">
       <span class="badge">AI Vision · Netlify</span>
-      <span class="badge offline" id="syncStatus">Çevrimdışı / Yerel Mod</span>
+      <span class="badge offline" id="syncStatus">Bağlanıyor...</span>
     </div>
   </header>
 
   <main class="container">
-    <!-- Branch Selector -->
     <div class="branch-card">
       <div class="branch-label">Aktif Şube</div>
       <select class="branch-select" id="branchSelect">
@@ -599,7 +573,6 @@
       </select>
     </div>
 
-    <!-- Navigation Tabs -->
     <div class="tabs">
       <button class="tab-btn active" data-tab="milk">Süt &amp; Krema</button>
       <button class="tab-btn" data-tab="espresso">Espresso</button>
@@ -607,7 +580,7 @@
       <button class="tab-btn" data-tab="admin">🔒 Admin (HQ)</button>
     </div>
 
-    <!-- 1) MILK & FOAM CALIBRATION (ONLY LATTE, NO SIZE, 5% WASTE WARNING) -->
+    <!-- 1) MILK & FOAM (ONLY LATTE, NO SIZE, 5% WASTE WARNING) -->
     <section class="tab-panel active" id="tab-milk">
       <div class="card">
         <div class="card-header">
@@ -667,7 +640,7 @@
       </div>
     </section>
 
-    <!-- 2) ESPRESSO CALIBRATION (SINGLE BEAN, DOUBLE & SINGLE SHOT, PHOTO UPLOAD) -->
+    <!-- 2) ESPRESSO (SINGLE BEAN, DOUBLE & SINGLE SHOT, PHOTO UPLOAD) -->
     <section class="tab-panel" id="tab-espresso">
       <div class="card">
         <div class="card-header">
@@ -742,13 +715,13 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">Kalibrasyon Geçmişi</div>
-          <div class="card-note">Yerel Hafıza</div>
+          <div class="card-note">Canlı &amp; Yerel</div>
         </div>
         <div id="recordsList"></div>
       </div>
     </section>
 
-    <!-- 4) ADMIN (HQ) PANEL WITH PASSWORD LOCK -->
+    <!-- 4) ADMIN (HQ) PANEL -->
     <section class="tab-panel" id="tab-admin">
       <div class="card">
         <div class="card-header">
@@ -756,7 +729,6 @@
           <div class="card-note">Şifre Korumalı</div>
         </div>
 
-        <!-- Lock Screen -->
         <div id="adminLockScreen" class="login-box">
           <h3>🔒 Merkez Yönetici Girişi</h3>
           <p>Devam etmek için Admin şifresini girin.</p>
@@ -768,7 +740,6 @@
           <button type="button" class="btn btn-primary" id="adminLoginBtn">Giriş Yap</button>
         </div>
 
-        <!-- Unlocked Content -->
         <div id="adminContent" style="display:none;">
           <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
             <button type="button" class="btn-danger-outline" id="adminLogoutBtn">Çıkış Yap (Kilitle)</button>
@@ -789,7 +760,6 @@
             </div>
           </div>
 
-          <!-- Single Bean Name Setting -->
           <div class="admin-section-box">
             <div class="admin-section-title">Espresso Çekirdek Adı (Tek Çeşit)</div>
             <div class="form-grid">
@@ -803,7 +773,6 @@
             </button>
           </div>
 
-          <!-- Reference Recipe Editor (Double / Single Shot) -->
           <div class="admin-section-box">
             <div class="admin-section-title">Double &amp; Single Shot Referans Reçete Güncelle</div>
             <div class="form-grid">
@@ -840,7 +809,6 @@
             </button>
           </div>
 
-          <!-- Change Password -->
           <div class="admin-section-box">
             <div class="admin-section-title">Admin Şifresini Değiştir</div>
             <div class="form-grid">
@@ -854,7 +822,6 @@
             </button>
           </div>
 
-          <!-- Branch Filter & Export -->
           <div class="admin-toolbar">
             <select class="branch-select" id="adminBranchFilter">
               <option value="ALL">Tüm Şubeler</option>
@@ -879,8 +846,28 @@
     </footer>
   </main>
 
-  <script>
-    // Default Config
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+      setDoc, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBve11mPPwq_P-9KLYnCh0CH6yPRuGWBN4",
+      authDomain: "baristastandart-5ade4.firebaseapp.com",
+      projectId: "baristastandart-5ade4",
+      storageBucket: "baristastandart-5ade4.firebasestorage.app",
+      messagingSenderId: "47395373681",
+      appId: "1:47395373681:web:bca1bcccd0fc3667eb51d0",
+      measurementId: "G-3TCTQ4X3SE"
+    };
+
+    const syncStatusEl = document.getElementById('syncStatus');
+    let db = null;
+    let useCloud = false;
+    let cloudRecords = [];
+
     const DEFAULT_BEAN = 'Léone Signature Espresso Blend';
     const DEFAULT_ADMIN_PWD = 'leone2011';
     const DEFAULT_SHOTS = [
@@ -888,14 +875,14 @@
       { id: 'single', name: 'Single Shot', dose: 9.0, yield: 18.0, timeMin: 24, timeMax: 28, note: 'Temiz, yumuşak içim' }
     ];
 
-    function getBeanName() {
-      return localStorage.getItem('leone_bean_name') || DEFAULT_BEAN;
+    function setOnlineBadge(online, text) {
+      syncStatusEl.className = online ? 'badge online' : 'badge offline';
+      syncStatusEl.textContent = text;
     }
 
-    function getAdminPassword() {
-      return localStorage.getItem('leone_admin_pwd') || DEFAULT_ADMIN_PWD;
-    }
-
+    // Local Storage helpers
+    function getBeanName() { return localStorage.getItem('leone_bean_name') || DEFAULT_BEAN; }
+    function getAdminPassword() { return localStorage.getItem('leone_admin_pwd') || DEFAULT_ADMIN_PWD; }
     function getShots() {
       try {
         const saved = JSON.parse(localStorage.getItem('leone_espresso_shots'));
@@ -903,9 +890,42 @@
       } catch {}
       return DEFAULT_SHOTS;
     }
+    function saveShotsLocal(list) { localStorage.setItem('leone_espresso_shots', JSON.stringify(list)); }
+    function getLocalRecords() {
+      try { return JSON.parse(localStorage.getItem('leone_barista_records') || '[]'); }
+      catch { return []; }
+    }
+    function getActiveRecords() { return useCloud ? cloudRecords : getLocalRecords(); }
 
-    function saveShots(list) {
-      localStorage.setItem('leone_espresso_shots', JSON.stringify(list));
+    // Init Firebase Firestore
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+
+      // Listen to live calibrations
+      const q = query(collection(db, "calibrations"), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snapshot) => {
+        useCloud = true;
+        cloudRecords = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
+        setOnlineBadge(true, '🟢 Canlı Senkronize (Firebase)');
+        if (document.getElementById('tab-history').classList.contains('active')) renderRecords();
+        if (isAdminUnlocked && document.getElementById('tab-admin').classList.contains('active')) renderAdminData();
+      }, (err) => {
+        useCloud = false;
+        setOnlineBadge(false, 'Çevrimdışı / Yerel Mod');
+      });
+
+      // Listen to shared config (bean & shots)
+      onSnapshot(doc(db, "settings", "espresso"), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.beanName) localStorage.setItem('leone_bean_name', data.beanName);
+          if (Array.isArray(data.shots) && data.shots.length === 2) saveShotsLocal(data.shots);
+          renderReferenceShots();
+        }
+      }, () => {});
+    } catch (e) {
+      setOnlineBadge(false, 'Çevrimdışı / Yerel Mod');
     }
 
     let selectedShotId = 'double';
@@ -927,7 +947,7 @@
       });
     });
 
-    // Espresso Reference Shots (Double / Single)
+    // Reference Shots
     function renderReferenceShots() {
       document.getElementById('activeBeanName').textContent = getBeanName();
       const shots = getShots();
@@ -960,10 +980,7 @@
       const time = parseFloat(document.getElementById('espTime').value);
       const warnEl = document.getElementById('espressoRangeWarning');
 
-      if (!dose || !yld || !time) {
-        warnEl.className = 'alert';
-        return { ok: true };
-      }
+      if (!dose || !yld || !time) { warnEl.className = 'alert'; return { ok: true }; }
 
       const issues = [];
       if (Math.abs(dose - ref.dose) > 0.5) issues.push(`Doz hedeften sapmış (Hedef: ${ref.dose}g)`);
@@ -1020,23 +1037,24 @@
     totalMilkInput.addEventListener('input', evaluateMilkWaste);
     leftoverMilkInput.addEventListener('input', evaluateMilkWaste);
 
-    // Local Storage helpers
-    function getRecords() {
-      try {
-        return JSON.parse(localStorage.getItem('leone_barista_records') || '[]');
-      } catch {
-        return [];
+    // Save record (Cloud + Local backup)
+    async function saveRecord(record) {
+      record.createdAt = Date.now();
+      const local = getLocalRecords();
+      local.unshift(record);
+      localStorage.setItem('leone_barista_records', JSON.stringify(local));
+
+      if (db) {
+        try {
+          await addDoc(collection(db, "calibrations"), record);
+        } catch (err) {
+          console.warn('Firestore yazma hatası:', err);
+        }
       }
     }
 
-    function saveRecord(record) {
-      const records = getRecords();
-      records.unshift(record);
-      localStorage.setItem('leone_barista_records', JSON.stringify(records));
-    }
-
     // Milk Submit
-    document.getElementById('milkForm').addEventListener('submit', (e) => {
+    document.getElementById('milkForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const waste = evaluateMilkWaste();
       const record = {
@@ -1052,7 +1070,7 @@
         notes: document.getElementById('milkNotes').value.trim(),
         date: new Date().toLocaleString('tr-TR')
       };
-      saveRecord(record);
+      await saveRecord(record);
       e.target.reset();
       document.getElementById('milkDrink').value = 'Latte';
       wasteWarning.className = 'alert';
@@ -1064,7 +1082,7 @@
     });
 
     // Espresso Submit
-    document.getElementById('espressoForm').addEventListener('submit', (e) => {
+    document.getElementById('espressoForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const check = evaluateEspressoRange();
       const shot = getShots().find(s => s.id === selectedShotId) || getShots()[0];
@@ -1083,7 +1101,7 @@
         notes: document.getElementById('espNotes').value.trim(),
         date: new Date().toLocaleString('tr-TR')
       };
-      saveRecord(record);
+      await saveRecord(record);
       e.target.reset();
       lastEspPhotoDataUrl = '';
       document.getElementById('espPreview').style.display = 'none';
@@ -1105,8 +1123,9 @@
         ? `Latte · ${r.temp}°C · Toplam ${r.totalMilk}g · Kalan ${r.leftoverMilk}g (%${r.wastePct})`
         : `${r.shotType || 'Espresso'} · ${r.dose}g → ${r.yield}g · ${r.time} sn${r.hasPhoto ? ' · 📷' : ''}`;
 
+      const delKey = r.docId ? `'${r.docId}', true` : `${r.id}, false`;
       const delBtn = showDelete
-        ? `<button type="button" class="btn-danger-outline" onclick="deleteRecord(${r.id})">Sil</button>`
+        ? `<button type="button" class="btn-danger-outline" onclick="window.deleteRecord(${delKey})">Sil</button>`
         : '';
 
       return `
@@ -1125,17 +1144,21 @@
 
     function renderRecords() {
       const container = document.getElementById('recordsList');
-      const records = getRecords();
+      const records = getActiveRecords();
       container.innerHTML = records.length
         ? records.map(r => buildRecordHtml(r, false)).join('')
         : '<div style="color:var(--text-muted); font-size:14px;">Henüz kayıt eklenmedi.</div>';
     }
 
-    window.deleteRecord = function(id) {
+    window.deleteRecord = async function(id, isCloud) {
       if (!confirm('Bu kaydı silmek istediğine emin misin?')) return;
-      const updated = getRecords().filter(r => r.id !== id);
-      localStorage.setItem('leone_barista_records', JSON.stringify(updated));
-      renderAdminData();
+      if (isCloud && db) {
+        try { await deleteDoc(doc(db, "calibrations", id)); } catch (e) {}
+      } else {
+        const updated = getLocalRecords().filter(r => r.id !== id);
+        localStorage.setItem('leone_barista_records', JSON.stringify(updated));
+        renderAdminData();
+      }
     };
 
     // Admin Login / Lock
@@ -1163,7 +1186,6 @@
     document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') attemptAdminLogin();
     });
-
     document.getElementById('adminLogoutBtn').addEventListener('click', () => {
       isAdminUnlocked = false;
       updateAdminView();
@@ -1171,10 +1193,7 @@
 
     document.getElementById('changePwdBtn').addEventListener('click', () => {
       const newPwd = document.getElementById('adminNewPassword').value.trim();
-      if (newPwd.length < 4) {
-        alert('Yeni şifre en az 4 karakter olmalıdır.');
-        return;
-      }
+      if (newPwd.length < 4) return alert('Yeni şifre en az 4 karakter olmalıdır.');
       localStorage.setItem('leone_admin_pwd', newPwd);
       document.getElementById('adminNewPassword').value = '';
       alert('✅ Admin şifresi güncellendi.');
@@ -1185,7 +1204,7 @@
       loadAdminShotFields();
 
       const filter = document.getElementById('adminBranchFilter').value;
-      const all = getRecords();
+      const all = getActiveRecords();
       const filtered = filter === 'ALL' ? all : all.filter(r => r.branch === filter);
 
       const okCount = filtered.filter(r => (typeof r.ok === 'boolean' ? r.ok : r.wasteOk !== false)).length;
@@ -1214,15 +1233,26 @@
     document.getElementById('adminShotSelect').addEventListener('change', loadAdminShotFields);
     document.getElementById('adminBranchFilter').addEventListener('change', renderAdminData);
 
-    document.getElementById('saveBeanBtn').addEventListener('click', () => {
+    async function syncSettingsToCloud() {
+      if (!db) return;
+      try {
+        await setDoc(doc(db, "settings", "espresso"), {
+          beanName: getBeanName(),
+          shots: getShots()
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById('saveBeanBtn').addEventListener('click', async () => {
       const name = document.getElementById('adminBeanName').value.trim();
       if (!name) return alert('Çekirdek adı boş bırakılamaz.');
       localStorage.setItem('leone_bean_name', name);
+      await syncSettingsToCloud();
       renderReferenceShots();
       alert('✅ Çekirdek adı güncellendi.');
     });
 
-    document.getElementById('saveRecipeBtn').addEventListener('click', () => {
+    document.getElementById('saveRecipeBtn').addEventListener('click', async () => {
       const id = document.getElementById('adminShotSelect').value;
       const shots = getShots().map(s => {
         if (s.id !== id) return s;
@@ -1235,19 +1265,26 @@
           note: document.getElementById('adminRecipeNote').value.trim()
         };
       });
-      saveShots(shots);
+      saveShotsLocal(shots);
+      await syncSettingsToCloud();
       renderReferenceShots();
       alert('✅ Referans reçete güncellendi.');
     });
 
-    document.getElementById('clearAllBtn').addEventListener('click', () => {
+    document.getElementById('clearAllBtn').addEventListener('click', async () => {
       if (!confirm('Tüm kayıtları silmek istediğine emin misin? Bu işlem geri alınamaz.')) return;
       localStorage.removeItem('leone_barista_records');
+      if (db && useCloud) {
+        const snap = await getDocs(collection(db, "calibrations"));
+        for (const d of snap.docs) {
+          await deleteDoc(doc(db, "calibrations", d.id));
+        }
+      }
       renderAdminData();
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const records = getRecords();
+      const records = getActiveRecords();
       if (records.length === 0) return alert('Dışa aktarılacak kayıt yok.');
       const header = ['Tarih', 'Şube', 'Barista', 'Tür', 'Durum', 'Detay', 'Not'];
       const rows = records.map(r => {
@@ -1267,7 +1304,7 @@
       URL.revokeObjectURL(url);
     });
 
-    // Shared AI Photo Analysis helper
+    // AI Photo Analysis
     async function analyzeImageWithAI(file, previewEl, resultEl, mode, onFill) {
       const reader = new FileReader();
       reader.onload = async () => {
@@ -1304,7 +1341,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Milk photo listener
     document.getElementById('milkPhoto').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1322,7 +1358,6 @@
       );
     });
 
-    // Espresso photo listener
     document.getElementById('espPhoto').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1340,7 +1375,6 @@
       );
     });
 
-    // Init
     renderReferenceShots();
   </script>
 </body>
